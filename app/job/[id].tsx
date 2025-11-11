@@ -68,7 +68,7 @@ export default function JobDetailsScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <ThemedView style={styles.container}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: Colors[colorScheme ?? "light"].border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <IconSymbol size={24} name="chevron.left" color={Colors[colorScheme ?? "light"].text} />
         </TouchableOpacity>
@@ -89,7 +89,7 @@ export default function JobDetailsScreen() {
         </View>
 
         {/* Client Info Card */}
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: Colors[colorScheme ?? "light"].cardBackground }]}>
           <View style={styles.cardHeader}>
             <IconSymbol size={24} name="person.circle.fill" color="#4A90E2" />
             <ThemedText type="subtitle" style={styles.cardTitle}>
@@ -100,11 +100,11 @@ export default function JobDetailsScreen() {
             {job.client}
           </ThemedText>
           <View style={styles.actionRow}>
-            <TouchableOpacity style={styles.iconButton} onPress={handleCall}>
+            <TouchableOpacity style={[styles.iconButton, { backgroundColor: Colors[colorScheme ?? "light"].tertiaryBackground }]} onPress={handleCall}>
               <IconSymbol size={20} name="phone.fill" color="#4A90E2" />
               <ThemedText style={styles.iconButtonText}>Call</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.iconButton} onPress={handleMessage}>
+            <TouchableOpacity style={[styles.iconButton, { backgroundColor: Colors[colorScheme ?? "light"].tertiaryBackground }]} onPress={handleMessage}>
               <IconSymbol size={20} name="message.fill" color="#4A90E2" />
               <ThemedText style={styles.iconButtonText}>Message</ThemedText>
             </TouchableOpacity>
@@ -112,7 +112,7 @@ export default function JobDetailsScreen() {
         </View>
 
         {/* Service Card */}
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: Colors[colorScheme ?? "light"].cardBackground }]}>
           <View style={styles.cardHeader}>
             <IconSymbol size={24} name="wrench.and.screwdriver.fill" color="#7ED321" />
             <ThemedText type="subtitle" style={styles.cardTitle}>
@@ -123,7 +123,7 @@ export default function JobDetailsScreen() {
         </View>
 
         {/* Time Card */}
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: Colors[colorScheme ?? "light"].cardBackground }]}>
           <View style={styles.cardHeader}>
             <IconSymbol size={24} name="clock.fill" color="#F5A623" />
             <ThemedText type="subtitle" style={styles.cardTitle}>
@@ -133,10 +133,10 @@ export default function JobDetailsScreen() {
           <ThemedText style={styles.timeText}>
             {formatTimeInterval(job.time, job.duration)}
           </ThemedText>
-          <ThemedText style={styles.durationText}>
+          <ThemedText style={[styles.durationText, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
             Duration: {job.duration} hour{job.duration !== 1 ? "s" : ""}
           </ThemedText>
-          <ThemedText style={styles.dateText}>
+          <ThemedText style={[styles.dateText, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
             {job.date.toLocaleDateString("en-US", {
               weekday: "long",
               month: "long",
@@ -147,7 +147,7 @@ export default function JobDetailsScreen() {
         </View>
 
         {/* Location Card */}
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: Colors[colorScheme ?? "light"].cardBackground }]}>
           <View style={styles.cardHeader}>
             <IconSymbol size={24} name="location.fill" color="#D0021B" />
             <ThemedText type="subtitle" style={styles.cardTitle}>
@@ -162,14 +162,14 @@ export default function JobDetailsScreen() {
         </View>
 
         {/* Notes Card */}
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: Colors[colorScheme ?? "light"].cardBackground }]}>
           <View style={styles.cardHeader}>
             <IconSymbol size={24} name="note.text" color="#9B59B6" />
             <ThemedText type="subtitle" style={styles.cardTitle}>
               Notes
             </ThemedText>
           </View>
-          <ThemedText style={styles.notesText}>
+          <ThemedText style={[styles.notesText, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
             No notes added for this job.
           </ThemedText>
           <TouchableOpacity style={styles.addNoteButton}>
@@ -183,7 +183,7 @@ export default function JobDetailsScreen() {
 
       {/* Bottom Action Buttons */}
       {job.status === "scheduled" && (
-        <View style={styles.bottomActions}>
+        <View style={[styles.bottomActions, { borderTopColor: Colors[colorScheme ?? "light"].border }]}>
           <TouchableOpacity style={styles.completeButton} onPress={handleComplete}>
             <IconSymbol size={24} name="checkmark.circle.fill" color="#fff" />
             <ThemedText style={styles.completeButtonText}>Complete Job</ThemedText>
@@ -207,7 +207,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E5E5",
   },
   backButton: {
     padding: 8,
@@ -240,7 +239,6 @@ const styles = StyleSheet.create({
     textTransform: "capitalize",
   },
   card: {
-    backgroundColor: "#fff",
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
@@ -273,7 +271,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: "#F0F8FF",
     borderRadius: 8,
   },
   iconButtonText: {
@@ -292,12 +289,10 @@ const styles = StyleSheet.create({
   },
   durationText: {
     fontSize: 14,
-    color: "#666",
     marginBottom: 4,
   },
   dateText: {
     fontSize: 14,
-    color: "#666",
   },
   addressText: {
     fontSize: 16,
@@ -320,7 +315,6 @@ const styles = StyleSheet.create({
   },
   notesText: {
     fontSize: 14,
-    color: "#999",
     fontStyle: "italic",
     marginBottom: 12,
   },
@@ -338,7 +332,6 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: Platform.OS === "ios" ? 34 : 20,
     borderTopWidth: 1,
-    borderTopColor: "#E5E5E5",
   },
   completeButton: {
     flexDirection: "row",

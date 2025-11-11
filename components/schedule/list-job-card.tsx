@@ -4,6 +4,8 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Job } from "@/types/schedule";
 import { STATUS_COLORS } from "@/constants/schedule";
 import { formatTimeInterval } from "@/utils/date-utils";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/constants/theme";
 
 interface ListJobCardProps {
   job: Job;
@@ -11,10 +13,18 @@ interface ListJobCardProps {
 }
 
 export function ListJobCard({ job, onPress }: ListJobCardProps) {
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = Colors[colorScheme];
   const statusColor = STATUS_COLORS[job.status];
 
   return (
-    <TouchableOpacity style={styles.listJobCard} onPress={onPress}>
+    <TouchableOpacity 
+      style={[
+        styles.listJobCard,
+        { backgroundColor: colors.cardBackground }
+      ]} 
+      onPress={onPress}
+    >
       <View
         style={[styles.jobColorIndicator, { backgroundColor: statusColor }]}
       />
@@ -24,15 +34,17 @@ export function ListJobCard({ job, onPress }: ListJobCardProps) {
             {job.client}
           </ThemedText>
         </View>
-        <ThemedText style={styles.jobService}>{job.service}</ThemedText>
+        <ThemedText style={[styles.jobService, { color: colors.secondaryText }]}>
+          {job.service}
+        </ThemedText>
         <View style={styles.jobDetails}>
           <IconSymbol
             size={14}
             name="clock"
-            color="#666"
+            color={colors.secondaryText}
             style={styles.jobIcon}
           />
-          <ThemedText style={styles.jobTime}>
+          <ThemedText style={[styles.jobTime, { color: colors.secondaryText }]}>
             {formatTimeInterval(job.time, job.duration)}
           </ThemedText>
         </View>
@@ -40,10 +52,12 @@ export function ListJobCard({ job, onPress }: ListJobCardProps) {
           <IconSymbol
             size={14}
             name="location.fill"
-            color="#666"
+            color={colors.secondaryText}
             style={styles.jobIcon}
           />
-          <ThemedText style={styles.jobAddress}>{job.address}</ThemedText>
+          <ThemedText style={[styles.jobAddress, { color: colors.secondaryText }]}>
+            {job.address}
+          </ThemedText>
         </View>
         <View
           style={[styles.listStatusBadge, { backgroundColor: statusColor }]}
@@ -58,7 +72,6 @@ export function ListJobCard({ job, onPress }: ListJobCardProps) {
 const styles = StyleSheet.create({
   listJobCard: {
     flexDirection: "row",
-    backgroundColor: "#fff",
     borderRadius: 8,
     marginBottom: 12,
     shadowColor: "#000",
@@ -87,7 +100,6 @@ const styles = StyleSheet.create({
   },
   jobService: {
     fontSize: 14,
-    color: "#666",
     marginBottom: 6,
   },
   jobDetails: {
@@ -100,11 +112,9 @@ const styles = StyleSheet.create({
   },
   jobTime: {
     fontSize: 12,
-    color: "#666",
   },
   jobAddress: {
     fontSize: 12,
-    color: "#666",
     flex: 1,
   },
   listStatusBadge: {

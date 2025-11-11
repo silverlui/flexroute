@@ -3,6 +3,8 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { QUICK_ACTIONS } from "@/constants/schedule";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/constants/theme";
 
 interface QuickActionsModalProps {
   visible: boolean;
@@ -15,6 +17,9 @@ export function QuickActionsModal({
   onClose,
   onActionSelect,
 }: QuickActionsModalProps) {
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = Colors[colorScheme];
+  
   const handleActionPress = (actionId: number) => {
     onClose();
     onActionSelect(actionId);
@@ -41,7 +46,7 @@ export function QuickActionsModal({
               {QUICK_ACTIONS.map((action) => (
                 <TouchableOpacity
                   key={action.id}
-                  style={styles.quickActionItem}
+                  style={[styles.quickActionItem, { backgroundColor: colors.tertiaryBackground }]}
                   onPress={() => handleActionPress(action.id)}
                 >
                   <View
@@ -99,7 +104,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 15,
-    backgroundColor: "#F5F5F5",
     borderRadius: 12,
     gap: 15,
   },

@@ -1,6 +1,8 @@
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/constants/theme";
 
 interface EmptyStateProps {
   icon: string;
@@ -15,10 +17,15 @@ export function EmptyState({
   actionText,
   onAction,
 }: EmptyStateProps) {
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = Colors[colorScheme];
+  
   return (
     <View style={styles.emptyState}>
-      <IconSymbol size={64} name={icon as any} color="#CCC" />
-      <ThemedText style={styles.emptyText}>{message}</ThemedText>
+      <IconSymbol size={64} name={icon as any} color={colors.border} />
+      <ThemedText style={[styles.emptyText, { color: colors.secondaryText }]}>
+        {message}
+      </ThemedText>
       <TouchableOpacity style={styles.emptyActionButton} onPress={onAction}>
         <ThemedText style={styles.emptyActionText}>{actionText}</ThemedText>
       </TouchableOpacity>
@@ -36,7 +43,6 @@ const styles = StyleSheet.create({
     marginTop: 15,
     marginBottom: 20,
     fontSize: 16,
-    color: "#999",
     textAlign: "center",
   },
   emptyActionButton: {

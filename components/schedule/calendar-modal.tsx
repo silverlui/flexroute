@@ -89,7 +89,7 @@ export function CalendarModal({
             {/* Day Labels */}
             <View style={styles.dayLabelsRow}>
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <ThemedText key={day} style={styles.dayLabel}>
+                <ThemedText key={day} style={[styles.dayLabel, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
                   {day}
                 </ThemedText>
               ))}
@@ -102,7 +102,7 @@ export function CalendarModal({
                   key={index}
                   style={[
                     styles.calendarDay,
-                    day && isToday(day) && styles.calendarDayToday,
+                    day && isToday(day) && [styles.calendarDayToday, { backgroundColor: Colors[colorScheme ?? "light"].tertiaryBackground }],
                     day &&
                       isSameDay(day, selectedDate) &&
                       styles.calendarDaySelected,
@@ -189,7 +189,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     fontWeight: "600",
-    color: "#666",
   },
   calendarGrid: {
     flexDirection: "row",
@@ -204,7 +203,6 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   calendarDayToday: {
-    backgroundColor: "#E3F2FD",
     borderRadius: 8,
   },
   calendarDaySelected: {

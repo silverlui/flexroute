@@ -16,6 +16,12 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
+    // Additional colors for cards and UI elements
+    cardBackground: '#fff',
+    border: '#E5E5E5',
+    secondaryText: '#666',
+    tertiaryBackground: '#F5F5F5',
+    quaternaryBackground: '#F0F0F0',
   },
   dark: {
     text: '#ECEDEE',
@@ -24,6 +30,12 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
+    // Additional colors for cards and UI elements
+    cardBackground: '#1E1E1E',
+    border: '#2C2C2E',
+    secondaryText: '#98989D',
+    tertiaryBackground: '#2C2C2E',
+    quaternaryBackground: '#3A3A3C',
   },
 };
 
