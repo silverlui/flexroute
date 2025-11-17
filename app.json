@@ -4,16 +4,21 @@
     "slug": "flexroute",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/Flexroute-iOS-Default-1024x1024@1x.png",
     "scheme": "flexroute",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "icon": "./assets/images/Flexroute-iOS-Default-1024x1024@1x.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.flexroute.app",
+      "config": {
+        "googleMapsApiKey": "AIzaSyD_h_rm9kAs42zlEE1m9sCZ1TBz6D14yIE"
+      },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "This app needs access to your location to show you on the map.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs access to your location to show you on the map."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs access to your location to show you on the map.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -23,12 +28,19 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyD_h_rm9kAs42zlEE1m9sCZ1TBz6D14yIE"
+        }
+      },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.flexroute.app",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
@@ -65,6 +77,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6ce3b230-9c76-46cb-bb6b-30540e72565f"
+      }
     }
   }
 }

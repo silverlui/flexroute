@@ -164,6 +164,7 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     borderRadius: 16,
     padding: 20,
+    paddingBottom: 20,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -193,11 +194,11 @@ const styles = StyleSheet.create({
   calendarGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    minHeight: 280,
+    marginBottom: 15,
   },
   calendarDay: {
     width: "14.28%",
-    aspectRatio: 1,
+    height: 44,
     justifyContent: "center",
     alignItems: "center",
     padding: 5,
@@ -228,10 +229,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   todayButtonModal: {
-    marginTop: 15,
     backgroundColor: "#4A90E2",
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: "center",
   },
   todayButtonText: {

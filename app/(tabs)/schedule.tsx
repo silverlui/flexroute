@@ -26,7 +26,7 @@ import { generateTimeSlots, getJobsForDate } from "@/utils/schedule-utils";
 export default function ScheduleScreen() {
   const colorScheme = useColorScheme();
   const router = useRouter();
-  const [viewMode, setViewMode] = useState<ViewMode>("day");
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showCalendar, setShowCalendar] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(false);
@@ -52,14 +52,25 @@ export default function ScheduleScreen() {
   return (
     <ThemedView style={styles.container}>
       {/* Header */}
-      <ThemedView style={[styles.header, { borderBottomColor: Colors[colorScheme ?? "light"].border }]}>
+      <ThemedView
+        style={[
+          styles.header,
+          { borderBottomColor: Colors[colorScheme ?? "light"].border },
+        ]}
+      >
         <ThemedText type="title" style={styles.headerTitle}>
           Schedule
         </ThemedText>
 
         {/* Date Display with Navigation */}
         <TouchableOpacity
-          style={[styles.dateDisplay, { backgroundColor: Colors[colorScheme ?? "light"].tertiaryBackground }]}
+          style={[
+            styles.dateDisplay,
+            {
+              backgroundColor:
+                Colors[colorScheme ?? "light"].tertiaryBackground,
+            },
+          ]}
           onPress={() => setShowCalendar(true)}
         >
           <TouchableOpacity
@@ -80,7 +91,12 @@ export default function ScheduleScreen() {
             <ThemedText type="defaultSemiBold" style={styles.dateLabelMain}>
               {formatDate(selectedDate)}
             </ThemedText>
-            <ThemedText style={[styles.dateLabelSub, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
+            <ThemedText
+              style={[
+                styles.dateLabelSub,
+                { color: Colors[colorScheme ?? "light"].secondaryText },
+              ]}
+            >
               {formatFullDate(selectedDate)}
             </ThemedText>
           </View>
@@ -101,28 +117,21 @@ export default function ScheduleScreen() {
         </TouchableOpacity>
 
         {/* View Toggle */}
-        <View style={[styles.viewToggle, { backgroundColor: Colors[colorScheme ?? "light"].quaternaryBackground }]}>
+        <View
+          style={[
+            styles.viewToggle,
+            {
+              backgroundColor:
+                Colors[colorScheme ?? "light"].quaternaryBackground,
+            },
+          ]}
+        >
           <TouchableOpacity
             style={[
               styles.toggleButton,
-              viewMode === "day" && { backgroundColor: Colors[colorScheme ?? "light"].cardBackground },
-            ]}
-            onPress={() => setViewMode("day")}
-          >
-            <ThemedText
-              style={[
-                styles.toggleText,
-                { color: Colors[colorScheme ?? "light"].secondaryText },
-                viewMode === "day" && styles.toggleTextActive,
-              ]}
-            >
-              Day
-            </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              viewMode === "list" && { backgroundColor: Colors[colorScheme ?? "light"].cardBackground },
+              viewMode === "list" && {
+                backgroundColor: Colors[colorScheme ?? "light"].cardBackground,
+              },
             ]}
             onPress={() => setViewMode("list")}
           >
@@ -136,10 +145,34 @@ export default function ScheduleScreen() {
               List
             </ThemedText>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              viewMode === "day" && {
+                backgroundColor: Colors[colorScheme ?? "light"].cardBackground,
+              },
+            ]}
+            onPress={() => setViewMode("day")}
+          >
+            <ThemedText
+              style={[
+                styles.toggleText,
+                { color: Colors[colorScheme ?? "light"].secondaryText },
+                viewMode === "day" && styles.toggleTextActive,
+              ]}
+            >
+              Day
+            </ThemedText>
+          </TouchableOpacity>
         </View>
 
         {/* Job Count */}
-        <ThemedText style={[styles.jobCount, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
+        <ThemedText
+          style={[
+            styles.jobCount,
+            { color: Colors[colorScheme ?? "light"].secondaryText },
+          ]}
+        >
           {jobsForSelectedDate.length}{" "}
           {jobsForSelectedDate.length === 1 ? "job" : "jobs"} scheduled
         </ThemedText>
@@ -180,7 +213,15 @@ export default function ScheduleScreen() {
                   {timeSlots.map((slot) => {
                     return (
                       <View key={slot.time} style={styles.timeLabelRow}>
-                        <ThemedText style={[styles.timeLabel, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
+                        <ThemedText
+                          style={[
+                            styles.timeLabel,
+                            {
+                              color:
+                                Colors[colorScheme ?? "light"].secondaryText,
+                            },
+                          ]}
+                        >
                           {slot.time}
                         </ThemedText>
                       </View>
@@ -193,7 +234,15 @@ export default function ScheduleScreen() {
                   {timeSlots.map((slot) => {
                     return (
                       <View key={slot.time} style={styles.timeGridRow}>
-                        <View style={[styles.gridLine, { backgroundColor: Colors[colorScheme ?? "light"].border }]} />
+                        <View
+                          style={[
+                            styles.gridLine,
+                            {
+                              backgroundColor:
+                                Colors[colorScheme ?? "light"].border,
+                            },
+                          ]}
+                        />
                       </View>
                     );
                   })}
@@ -281,14 +330,6 @@ export default function ScheduleScreen() {
           </View>
         )}
       </ScrollView>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => setShowQuickActions(true)}
-      >
-        <IconSymbol size={28} name="plus" color="#fff" />
-      </TouchableOpacity>
     </ThemedView>
   );
 }
@@ -343,8 +384,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 6,
   },
-  toggleButtonActive: {
-  },
+  toggleButtonActive: {},
   toggleText: {
     fontSize: 14,
   },
@@ -413,21 +453,5 @@ const styles = StyleSheet.create({
   },
   listView: {
     padding: 20,
-  },
-  fab: {
-    position: "absolute",
-    bottom: 30,
-    right: 20,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#4A90E2",
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
   },
 });
