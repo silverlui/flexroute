@@ -243,13 +243,7 @@ export default function ClientsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ThemedView style={styles.header}>
-        <ThemedText type="title">Clients</ThemedText>
-        <ThemedText style={styles.subtitle}>
-          {filteredClients.length} client
-          {filteredClients.length !== 1 ? "s" : ""}
-        </ThemedText>
-      </ThemedView>
+      <View style={styles.topSpacing} />
 
       <ThemedView style={styles.searchContainer}>
         <IconSymbol
@@ -283,6 +277,13 @@ export default function ClientsScreen() {
             />
           </TouchableOpacity>
         )}
+      </ThemedView>
+
+      <ThemedView style={styles.header}>
+        <ThemedText style={styles.headerText}>
+          {filteredClients.length} client
+          {filteredClients.length !== 1 ? "s" : ""}
+        </ThemedText>
       </ThemedView>
 
       <ScrollView
@@ -351,15 +352,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    paddingHorizontal: 20,
+  topSpacing: {
     paddingTop: 60,
-    paddingBottom: 16,
-  },
-  subtitle: {
-    fontSize: 14,
-    opacity: 0.6,
-    marginTop: 4,
   },
   searchContainer: {
     flexDirection: "row",
@@ -371,6 +365,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "rgba(128, 128, 128, 0.2)",
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  headerText: {
+    fontSize: 20,
+    fontWeight: "600",
   },
   searchIcon: {
     marginRight: 8,

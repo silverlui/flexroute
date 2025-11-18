@@ -13,6 +13,8 @@ import { EmptyState } from "@/components/schedule/empty-state";
 import { JobCard } from "@/components/schedule/job-card";
 import { ListJobCard } from "@/components/schedule/list-job-card";
 import { QuickActionsModal } from "@/components/schedule/quick-actions-modal";
+import { ViewSelectorModal } from "@/components/schedule/view-selector-modal";
+import { WeekStrip } from "@/components/schedule/week-strip";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -20,23 +22,75 @@ import { Colors } from "@/constants/theme";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { ViewMode } from "@/types/schedule";
-import { formatDate, formatFullDate } from "@/utils/date-utils";
 import { generateTimeSlots, getJobsForDate } from "@/utils/schedule-utils";
 
 export default function ScheduleScreen() {
   const colorScheme = useColorScheme();
   const router = useRouter();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date;
+  });
   const [showCalendar, setShowCalendar] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(false);
+  const [showViewSelector, setShowViewSelector] = useState(false);
 
   const jobsForSelectedDate = getJobsForDate(SAMPLE_JOBS, selectedDate);
-  const timeSlots = generateTimeSlots();
+  
+  // Calculate dynamic time range based on jobs (1 hour before first job to 1 hour after last job)
+  const { timeSlots, startHour } = (() => {
+    if (jobsForSelectedDate.length === 0) {
+      return { timeSlots: generateTimeSlots(), startHour: 0 };
+    }
+
+    // Find earliest and latest job times
+    let earliestHour = 24;
+    let latestHour = 0;
+
+    jobsForSelectedDate.forEach((job) => {
+      const [jobHour, jobMinute] = job.time.split(":").map(Number);
+      const jobEndHour = jobHour + job.duration;
+      
+      earliestHour = Math.min(earliestHour, jobHour);
+      latestHour = Math.max(latestHour, Math.ceil(jobEndHour));
+    });
+
+    // Add 1 hour buffer before and after
+    const rangeStart = Math.max(0, earliestHour - 1);
+    const rangeEnd = Math.min(23, latestHour + 1);
+
+    // Generate time slots for the range
+    const slots = [];
+    for (let hour = rangeStart; hour <= rangeEnd; hour++) {
+      const formatTimeAMPM = (hour24: number): string => {
+        if (hour24 === 0) return "12 AM";
+        if (hour24 === 12) return "12 PM";
+        if (hour24 < 12) return `${hour24} AM`;
+        return `${hour24 - 12} PM`;
+      };
+      
+      slots.push({
+        time: formatTimeAMPM(hour),
+        hour24: hour,
+      });
+    }
+
+    return { timeSlots: slots, startHour: rangeStart };
+  })();
 
   const navigateDate = (direction: "prev" | "next") => {
     const newDate = new Date(selectedDate);
-    newDate.setDate(selectedDate.getDate() + (direction === "next" ? 1 : -1));
+    newDate.setHours(0, 0, 0, 0);
+    newDate.setDate(newDate.getDate() + (direction === "next" ? 1 : -1));
+    setSelectedDate(newDate);
+  };
+
+  const navigateWeek = (direction: "prev" | "next") => {
+    const newDate = new Date(selectedDate);
+    newDate.setHours(0, 0, 0, 0);
+    newDate.setDate(newDate.getDate() + (direction === "next" ? 7 : -7));
     setSelectedDate(newDate);
   };
 
@@ -49,134 +103,67 @@ export default function ScheduleScreen() {
     router.push(`/job/${jobId}`);
   };
 
+  // Get week range text for header
+  const weekRangeText = (() => {
+    // Normalize selected date
+    const normalized = new Date(selectedDate);
+    normalized.setHours(0, 0, 0, 0);
+    
+    const startOfWeek = new Date(normalized);
+    startOfWeek.setDate(normalized.getDate() - normalized.getDay());
+    startOfWeek.setHours(0, 0, 0, 0);
+    
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
+    
+    const startMonth = startOfWeek.toLocaleDateString("en-US", { month: "short" });
+    const endMonth = endOfWeek.toLocaleDateString("en-US", { month: "short" });
+    const startDay = startOfWeek.getDate();
+    const endDay = endOfWeek.getDate();
+    
+    if (startMonth === endMonth) {
+      return `${startMonth} ${startDay.toString().padStart(2, '0')} - ${endDay.toString().padStart(2, '0')}`;
+    } else {
+      return `${startMonth} ${startDay.toString().padStart(2, '0')} - ${endMonth} ${endDay.toString().padStart(2, '0')}`;
+    }
+  })();
+
   return (
     <ThemedView style={styles.container}>
       {/* Header */}
-      <ThemedView
-        style={[
-          styles.header,
-          { borderBottomColor: Colors[colorScheme ?? "light"].border },
-        ]}
-      >
-        <ThemedText type="title" style={styles.headerTitle}>
-          Schedule
-        </ThemedText>
-
-        {/* Date Display with Navigation */}
+      <View style={styles.header}>
         <TouchableOpacity
-          style={[
-            styles.dateDisplay,
-            {
-              backgroundColor:
-                Colors[colorScheme ?? "light"].tertiaryBackground,
-            },
-          ]}
+          style={styles.weekSelector}
           onPress={() => setShowCalendar(true)}
         >
-          <TouchableOpacity
-            style={styles.inlineDateNav}
-            onPress={(e) => {
-              e.stopPropagation();
-              navigateDate("prev");
-            }}
-          >
-            <IconSymbol
-              size={20}
-              name="chevron.left"
-              color={Colors[colorScheme ?? "light"].text}
-            />
-          </TouchableOpacity>
-
-          <View style={styles.dateTextContainer}>
-            <ThemedText type="defaultSemiBold" style={styles.dateLabelMain}>
-              {formatDate(selectedDate)}
-            </ThemedText>
-            <ThemedText
-              style={[
-                styles.dateLabelSub,
-                { color: Colors[colorScheme ?? "light"].secondaryText },
-              ]}
-            >
-              {formatFullDate(selectedDate)}
-            </ThemedText>
-          </View>
-
-          <TouchableOpacity
-            style={styles.inlineDateNav}
-            onPress={(e) => {
-              e.stopPropagation();
-              navigateDate("next");
-            }}
-          >
-            <IconSymbol
-              size={20}
-              name="chevron.right"
-              color={Colors[colorScheme ?? "light"].text}
-            />
-          </TouchableOpacity>
+          <ThemedText style={styles.weekSelectorText}>
+            {weekRangeText}
+          </ThemedText>
+          <IconSymbol
+            size={16}
+            name="chevron.down"
+            color={Colors[colorScheme ?? "light"].text}
+          />
         </TouchableOpacity>
-
-        {/* View Toggle */}
-        <View
-          style={[
-            styles.viewToggle,
-            {
-              backgroundColor:
-                Colors[colorScheme ?? "light"].quaternaryBackground,
-            },
-          ]}
+        <TouchableOpacity
+          style={styles.viewSelectorButton}
+          onPress={() => setShowViewSelector(true)}
         >
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              viewMode === "list" && {
-                backgroundColor: Colors[colorScheme ?? "light"].cardBackground,
-              },
-            ]}
-            onPress={() => setViewMode("list")}
-          >
-            <ThemedText
-              style={[
-                styles.toggleText,
-                { color: Colors[colorScheme ?? "light"].secondaryText },
-                viewMode === "list" && styles.toggleTextActive,
-              ]}
-            >
-              List
-            </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              viewMode === "day" && {
-                backgroundColor: Colors[colorScheme ?? "light"].cardBackground,
-              },
-            ]}
-            onPress={() => setViewMode("day")}
-          >
-            <ThemedText
-              style={[
-                styles.toggleText,
-                { color: Colors[colorScheme ?? "light"].secondaryText },
-                viewMode === "day" && styles.toggleTextActive,
-              ]}
-            >
-              Day
-            </ThemedText>
-          </TouchableOpacity>
-        </View>
+          <IconSymbol
+            size={24}
+            name="ellipsis"
+            color={Colors[colorScheme ?? "light"].text}
+          />
+        </TouchableOpacity>
+      </View>
 
-        {/* Job Count */}
-        <ThemedText
-          style={[
-            styles.jobCount,
-            { color: Colors[colorScheme ?? "light"].secondaryText },
-          ]}
-        >
-          {jobsForSelectedDate.length}{" "}
-          {jobsForSelectedDate.length === 1 ? "job" : "jobs"} scheduled
-        </ThemedText>
-      </ThemedView>
+      {/* Week Strip */}
+      <WeekStrip
+        selectedDate={selectedDate}
+        jobs={SAMPLE_JOBS}
+        onDateSelect={setSelectedDate}
+        onWeekChange={navigateWeek}
+      />
 
       {/* Calendar Modal */}
       <CalendarModal
@@ -195,8 +182,26 @@ export default function ScheduleScreen() {
         onActionSelect={handleQuickAction}
       />
 
-      {/* Schedule View */}
+      {/* View Selector Modal */}
+      <ViewSelectorModal
+        visible={showViewSelector}
+        currentView={viewMode}
+        onClose={() => setShowViewSelector(false)}
+        onViewSelect={setViewMode}
+      />
+
+      {/* Jobs List */}
       <ScrollView style={styles.scheduleContainer}>
+        {/* Jobs Section Header */}
+        <ThemedText
+          style={[
+            styles.sectionHeader,
+            { color: Colors[colorScheme ?? "light"].secondaryText },
+          ]}
+        >
+          Jobs for Selected Date ({jobsForSelectedDate.length})
+        </ThemedText>
+
         {viewMode === "day" ? (
           <View style={styles.dayView}>
             {jobsForSelectedDate.length === 0 ? (
@@ -230,7 +235,7 @@ export default function ScheduleScreen() {
                 </View>
 
                 {/* Jobs grid column */}
-                <View style={styles.jobsGridColumn}>
+                <View style={[styles.jobsGridColumn, { height: timeSlots.length * 80 }]}>
                   {timeSlots.map((slot) => {
                     return (
                       <View key={slot.time} style={styles.timeGridRow}>
@@ -250,15 +255,15 @@ export default function ScheduleScreen() {
                   {/* Render all jobs with absolute positioning */}
                   <View style={styles.jobsOverlay}>
                     {jobsForSelectedDate.map((job, index) => {
-                      const [startHour, startMinute] = job.time
+                      const [jobHour, jobMinute] = job.time
                         .split(":")
                         .map(Number);
 
-                      // Only show jobs within visible time range (24 hours)
-                      if (startHour < 0 || startHour > 23) return null;
+                      // Only show jobs within visible time range
+                      if (jobHour < startHour || jobHour > startHour + timeSlots.length) return null;
 
-                      const startSlotIndex = startHour; // Offset from midnight
-                      const minuteOffset = startMinute / 60;
+                      const startSlotIndex = jobHour - startHour; // Offset from our start hour
+                      const minuteOffset = jobMinute / 60;
                       const topPosition = (startSlotIndex + minuteOffset) * 80;
                       // Calculate height to end exactly at time slot (duration * 80px per hour)
                       const calculatedHeight = job.duration * 80;
@@ -274,10 +279,10 @@ export default function ScheduleScreen() {
                             .map(Number);
                           const otherStart = otherHour + otherMinute / 60;
                           const otherEnd = otherStart + otherJob.duration;
-                          const jobStart = startHour + startMinute / 60;
-                          const jobEnd = jobStart + job.duration;
+                          const thisJobStart = jobHour + jobMinute / 60;
+                          const thisJobEnd = thisJobStart + job.duration;
 
-                          return jobStart < otherEnd && jobEnd > otherStart;
+                          return thisJobStart < otherEnd && thisJobEnd > otherStart;
                         }
                       );
 
@@ -342,60 +347,30 @@ const styles = StyleSheet.create({
   header: {
     paddingTop: Platform.OS === "ios" ? 60 : 20,
     paddingHorizontal: 20,
-    paddingBottom: 15,
-    borderBottomWidth: 1,
-  },
-  headerTitle: {
-    fontSize: 28,
-    marginBottom: 15,
-  },
-  dateDisplay: {
+    paddingBottom: 12,
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 15,
-  },
-  inlineDateNav: {
-    padding: 8,
-    borderRadius: 8,
-  },
-  dateTextContainer: {
-    flex: 1,
     alignItems: "center",
   },
-  dateLabelMain: {
-    fontSize: 20,
-  },
-  dateLabelSub: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  viewToggle: {
+  weekSelector: {
     flexDirection: "row",
-    borderRadius: 8,
-    padding: 4,
-    marginBottom: 10,
-  },
-  toggleButton: {
-    flex: 1,
-    paddingVertical: 8,
     alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 6,
+    gap: 8,
+    paddingVertical: 8,
   },
-  toggleButtonActive: {},
-  toggleText: {
-    fontSize: 14,
-  },
-  toggleTextActive: {
-    color: "#4A90E2",
+  weekSelectorText: {
+    fontSize: 20,
     fontWeight: "600",
   },
-  jobCount: {
+  viewSelectorButton: {
+    padding: 4,
+  },
+  sectionHeader: {
     fontSize: 14,
-    marginTop: 5,
+    fontWeight: "400",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
   },
   scheduleContainer: {
     flex: 1,
@@ -423,7 +398,6 @@ const styles = StyleSheet.create({
   jobsGridColumn: {
     flex: 1,
     position: "relative",
-    height: 1920, // 24 hours * 80px
   },
   timeGridRow: {
     height: 80,
@@ -453,6 +427,7 @@ const styles = StyleSheet.create({
     opacity: 0.95,
   },
   listView: {
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
 });

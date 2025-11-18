@@ -1,19 +1,11 @@
-import { Modal, StyleSheet, TouchableOpacity, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Job } from "@/types/schedule";
-import {
-  formatMonthYear,
-  isSameDay,
-  isToday,
-} from "@/utils/date-utils";
-import {
-  getCalendarDays,
-  hasJobsOnDate,
-} from "@/utils/schedule-utils";
+import { useMemo } from "react";
+import { Modal, StyleSheet, TouchableOpacity } from "react-native";
+import { Calendar, DateData } from "react-native-calendars";
 
 interface CalendarModalProps {
   visible: boolean;
@@ -33,22 +25,62 @@ export function CalendarModal({
   onMonthChange,
 }: CalendarModalProps) {
   const colorScheme = useColorScheme();
-  const calendarDays = getCalendarDays(selectedDate);
+  const isDark = colorScheme === "dark";
 
-  const handlePrevMonth = () => {
-    const newDate = new Date(selectedDate);
-    newDate.setMonth(selectedDate.getMonth() - 1);
-    onMonthChange(newDate);
+  // Normalize selected date
+  const normalizedDate = new Date(selectedDate);
+  normalizedDate.setHours(0, 0, 0, 0);
+  const selectedDateString = normalizedDate.toISOString().split("T")[0];
+
+  // Create marked dates object with job indicators
+  const markedDates = useMemo(() => {
+    const marked: { [key: string]: any } = {};
+
+    // Mark all dates that have jobs
+    jobs.forEach((job) => {
+      const dateString = job.date;
+      if (!marked[dateString]) {
+        marked[dateString] = {
+          marked: true,
+          dotColor: "#999",
+        };
+      }
+    });
+
+    // Add selected date styling
+    if (marked[selectedDateString]) {
+      marked[selectedDateString] = {
+        ...marked[selectedDateString],
+        selected: true,
+        selectedColor: "#00A9FF",
+      };
+    } else {
+      marked[selectedDateString] = {
+        selected: true,
+        selectedColor: "#00A9FF",
+      };
+    }
+
+    return marked;
+  }, [jobs, selectedDateString]);
+
+  const handleDayPress = (day: DateData) => {
+    const newDate = new Date(day.dateString);
+    newDate.setHours(0, 0, 0, 0);
+    onDateSelect(newDate);
+    onClose();
   };
 
-  const handleNextMonth = () => {
-    const newDate = new Date(selectedDate);
-    newDate.setMonth(selectedDate.getMonth() + 1);
+  const handleMonthChange = (month: DateData) => {
+    const newDate = new Date(month.dateString);
+    newDate.setHours(0, 0, 0, 0);
     onMonthChange(newDate);
   };
 
   const handleJumpToToday = () => {
-    onDateSelect(new Date());
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    onDateSelect(today);
     onClose();
   };
 
@@ -66,75 +98,36 @@ export function CalendarModal({
       >
         <TouchableOpacity activeOpacity={1}>
           <ThemedView style={styles.calendarModal}>
-            <View style={styles.calendarHeader}>
-              <TouchableOpacity onPress={handlePrevMonth}>
-                <IconSymbol
-                  size={24}
-                  name="chevron.left"
-                  color={Colors[colorScheme ?? "light"].text}
-                />
-              </TouchableOpacity>
-              <ThemedText type="defaultSemiBold" style={styles.calendarTitle}>
-                {formatMonthYear(selectedDate)}
-              </ThemedText>
-              <TouchableOpacity onPress={handleNextMonth}>
-                <IconSymbol
-                  size={24}
-                  name="chevron.right"
-                  color={Colors[colorScheme ?? "light"].text}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {/* Day Labels */}
-            <View style={styles.dayLabelsRow}>
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <ThemedText key={day} style={[styles.dayLabel, { color: Colors[colorScheme ?? "light"].secondaryText }]}>
-                  {day}
-                </ThemedText>
-              ))}
-            </View>
-
-            {/* Calendar Grid */}
-            <View style={styles.calendarGrid}>
-              {calendarDays.map((day, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={[
-                    styles.calendarDay,
-                    day && isToday(day) && [styles.calendarDayToday, { backgroundColor: Colors[colorScheme ?? "light"].tertiaryBackground }],
-                    day &&
-                      isSameDay(day, selectedDate) &&
-                      styles.calendarDaySelected,
-                  ]}
-                  disabled={!day}
-                  onPress={() => {
-                    if (day) {
-                      onDateSelect(day);
-                      onClose();
-                    }
-                  }}
-                >
-                  {day && (
-                    <>
-                      <ThemedText
-                        style={[
-                          styles.calendarDayText,
-                          isToday(day) && styles.calendarDayTextToday,
-                          isSameDay(day, selectedDate) &&
-                            styles.calendarDayTextSelected,
-                        ]}
-                      >
-                        {day.getDate()}
-                      </ThemedText>
-                      {hasJobsOnDate(jobs, day) && (
-                        <View style={styles.jobIndicator} />
-                      )}
-                    </>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
+            <Calendar
+              current={selectedDateString}
+              onDayPress={handleDayPress}
+              onMonthChange={handleMonthChange}
+              markedDates={markedDates}
+              theme={{
+                backgroundColor: isDark ? Colors.dark.cardBackground : Colors.light.cardBackground,
+                calendarBackground: isDark ? Colors.dark.cardBackground : Colors.light.cardBackground,
+                textSectionTitleColor: isDark ? Colors.dark.secondaryText : Colors.light.secondaryText,
+                selectedDayBackgroundColor: "#00A9FF",
+                selectedDayTextColor: "#ffffff",
+                todayTextColor: "#00A9FF",
+                dayTextColor: isDark ? Colors.dark.text : Colors.light.text,
+                textDisabledColor: isDark ? Colors.dark.secondaryText : Colors.light.secondaryText,
+                dotColor: "#999",
+                selectedDotColor: "#ffffff",
+                arrowColor: isDark ? Colors.dark.text : Colors.light.text,
+                monthTextColor: isDark ? Colors.dark.text : Colors.light.text,
+                textDayFontFamily: "System",
+                textMonthFontFamily: "System",
+                textDayHeaderFontFamily: "System",
+                textDayFontWeight: "400",
+                textMonthFontWeight: "600",
+                textDayHeaderFontWeight: "600",
+                textDayFontSize: 14,
+                textMonthFontSize: 18,
+                textDayHeaderFontSize: 12,
+              }}
+              style={styles.calendar}
+            />
 
             {/* Today Button */}
             <TouchableOpacity
@@ -165,71 +158,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     paddingBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
     elevation: 10,
   },
-  calendarHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  calendarTitle: {
-    fontSize: 18,
-  },
-  dayLabelsRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    marginBottom: 10,
-  },
-  dayLabel: {
-    width: "14.28%",
-    textAlign: "center",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  calendarGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  calendar: {
+    borderRadius: 12,
     marginBottom: 15,
   },
-  calendarDay: {
-    width: "14.28%",
-    height: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 5,
-  },
-  calendarDayToday: {
-    borderRadius: 8,
-  },
-  calendarDaySelected: {
-    backgroundColor: "#4A90E2",
-    borderRadius: 8,
-  },
-  calendarDayText: {
-    fontSize: 14,
-  },
-  calendarDayTextToday: {
-    color: "#4A90E2",
-    fontWeight: "600",
-  },
-  calendarDayTextSelected: {
-    color: "#fff",
-    fontWeight: "600",
-  },
-  jobIndicator: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#F5A623",
-    marginTop: 2,
-  },
   todayButtonModal: {
-    backgroundColor: "#4A90E2",
+    backgroundColor: "#00A9FF",
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",

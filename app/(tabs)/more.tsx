@@ -1,4 +1,4 @@
-import { StyleSheet, TouchableOpacity, Alert, ScrollView } from "react-native";
+import { StyleSheet, TouchableOpacity, Alert, ScrollView, View } from "react-native";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -124,9 +124,7 @@ export default function MoreScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.scrollContent}
     >
-      <ThemedView style={styles.header}>
-        <ThemedText type="title">More</ThemedText>
-      </ThemedView>
+      <View style={styles.header} />
 
       <SettingsSection title="Account">
         <SettingsItem

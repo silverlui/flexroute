@@ -1,10 +1,10 @@
-import { Modal, StyleSheet, TouchableOpacity, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { QUICK_ACTIONS } from "@/constants/schedule";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/constants/theme";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Modal, StyleSheet, TouchableOpacity, View } from "react-native";
 
 interface QuickActionsModalProps {
   visible: boolean;
