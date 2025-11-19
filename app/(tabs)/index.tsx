@@ -1,98 +1,111 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import JobCard from '@/components/JobCard';
+import WeatherCard from '@/components/WeatherCard';
+import Colors from '@/constants/Colors';
+import { MOCK_JOBS, MOCK_WEATHER, WeatherForecast } from '@/constants/MockData';
+import { useUserLocation } from '@/hooks/useUserLocation';
+import { fetchWeatherForecast } from '@/services/WeatherService';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function ScheduleScreen() {
+    const [jobs] = useState(MOCK_JOBS);
+    const [forecast, setForecast] = useState<WeatherForecast[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { location, errorMsg } = useUserLocation();
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    useEffect(() => {
+        const loadForecast = async () => {
+            if (location) {
+                const data = await fetchWeatherForecast(location.lat, location.lon);
+                if (data.length > 0) {
+                    setForecast(data);
+                } else {
+                    setForecast(MOCK_WEATHER); // Fallback
+                }
+                setLoading(false);
+            } else if (errorMsg) {
+                const data = await fetchWeatherForecast();
+                setForecast(data.length > 0 ? data : MOCK_WEATHER);
+                setLoading(false);
+            }
+        };
+        loadForecast();
+    }, [location, errorMsg]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+    const handleReschedule = (jobId: string) => {
+        // In a real app, this would open a modal or navigate to a reschedule screen
+        alert(`Rescheduling job ${jobId}`);
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <ScrollView contentContainerStyle={styles.scrollContent}>
+                <View style={styles.header}>
+                    <Text style={styles.title}>Schedule</Text>
+                    <Text style={styles.subtitle}>Today, Oct 22</Text>
+                </View>
+
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Weather Forecast</Text>
+                    {loading ? (
+                        <ActivityIndicator color={Colors.primary} />
+                    ) : (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.weatherScroll}>
+                            {forecast.map((weather, index) => (
+                                <WeatherCard key={index} forecast={weather} />
+                            ))}
+                        </ScrollView>
+                    )}
+                </View>
+
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Upcoming Jobs</Text>
+                    {jobs.map((job) => (
+                        <JobCard
+                            key={job.id}
+                            job={job}
+                            onReschedule={() => handleReschedule(job.id)}
+                        />
+                    ))}
+                </View>
+            </ScrollView>
+        </SafeAreaView>
+    );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+    container: {
+        flex: 1,
+        backgroundColor: Colors.background,
+    },
+    scrollContent: {
+        padding: 16,
+    },
+    header: {
+        marginTop: 16,
+        marginBottom: 24,
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        color: Colors.text,
+    },
+    subtitle: {
+        fontSize: 16,
+        color: Colors.textSecondary,
+        marginTop: 4,
+    },
+    section: {
+        marginBottom: 24,
+    },
+    sectionTitle: {
+        fontSize: 18,
+        fontWeight: '600',
+        color: Colors.text,
+        marginBottom: 12,
+    },
+    weatherScroll: {
+        flexDirection: 'row',
+    },
 });
