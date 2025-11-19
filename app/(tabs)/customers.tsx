@@ -1,13 +1,44 @@
+import CustomerDetailsModal from '@/components/CustomerDetailsModal';
+import CustomerFormModal from '@/components/CustomerFormModal';
 import Colors from '@/constants/Colors';
 import { Customer, MOCK_CUSTOMERS } from '@/constants/MockData';
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Alert, FlatList, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function CustomersScreen() {
+    const [isFormModalVisible, setIsFormModalVisible] = useState(false);
+    const [isDetailsModalVisible, setIsDetailsModalVisible] = useState(false);
+    const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+    const [customers, setCustomers] = useState<Customer[]>(MOCK_CUSTOMERS);
+
+    const handleCustomerPress = (customer: Customer) => {
+        setSelectedCustomer(customer);
+        setIsDetailsModalVisible(true);
+    };
+
+    const handleAddCustomer = (customerData: Partial<Customer> & { email?: string; phone?: string }) => {
+        const newCustomer: Customer = {
+            id: `c${Date.now()}`,
+            name: customerData.name || '',
+            address: customerData.address || '',
+            latitude: 26.6100 + (Math.random() - 0.5) * 0.04,
+            longitude: -81.9700 + (Math.random() - 0.5) * 0.04,
+            serviceType: customerData.serviceType || 'Lawn',
+            status: 'Pending',
+            lastServiceDate: 'N/A',
+            nextServiceDate: new Date().toISOString().split('T')[0],
+            notes: customerData.notes || '',
+            avatarUrl: `https://i.pravatar.cc/150?u=${Date.now()}`,
+        };
+
+        setCustomers(prev => [newCustomer, ...prev]);
+        setIsFormModalVisible(false);
+        Alert.alert('Success', `${newCustomer.name} has been added as a new customer.`);
+    };
+
     const renderCustomerItem = ({ item }: { item: Customer }) => (
-        <TouchableOpacity style={styles.card}>
+        <TouchableOpacity style={styles.card} onPress={() => handleCustomerPress(item)}>
             <View style={styles.cardHeader}>
                 <View style={styles.avatarContainer}>
                     <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
@@ -34,7 +65,7 @@ export default function CustomersScreen() {
                 </View>
                 <View style={styles.detailItem}>
                     <Ionicons name="calendar-outline" size={16} color={Colors.textSecondary} />
-                    <Text style={styles.detailText}>Next: {item.nextServiceDate}</Text>
+                    <Text style={styles.detailText}>Last: {item.lastServiceDate}</Text>
                 </View>
             </View>
         </TouchableOpacity>
@@ -44,16 +75,25 @@ export default function CustomersScreen() {
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
                 <Text style={styles.title}>Customers</Text>
-                <TouchableOpacity style={styles.addButton}>
-                    <Ionicons name="add" size={24} color={Colors.text} />
+                <TouchableOpacity style={styles.addButton} onPress={() => setIsFormModalVisible(true)}>
+                    <Ionicons name="add" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
             </View>
-
             <FlatList
-                data={MOCK_CUSTOMERS}
+                data={customers}
                 renderItem={renderCustomerItem}
                 keyExtractor={item => item.id}
                 contentContainerStyle={styles.listContent}
+            />
+            <CustomerFormModal
+                visible={isFormModalVisible}
+                onClose={() => setIsFormModalVisible(false)}
+                onSubmit={handleAddCustomer}
+            />
+            <CustomerDetailsModal
+                visible={isDetailsModalVisible}
+                customer={selectedCustomer}
+                onClose={() => setIsDetailsModalVisible(false)}
             />
         </SafeAreaView>
     );

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Colors from '../constants/Colors';
 import { WeatherForecast } from '../constants/MockData';
@@ -9,16 +8,6 @@ interface WeatherCardProps {
 }
 
 export default function WeatherCard({ forecast }: WeatherCardProps) {
-    const getIconName = (condition: string) => {
-        switch (condition) {
-            case 'Sunny': return 'sunny';
-            case 'Cloudy': return 'cloudy';
-            case 'Rain': return 'rainy';
-            case 'Storm': return 'thunderstorm';
-            default: return 'partly-sunny';
-        }
-    };
-
     const getConditionColor = (condition: string) => {
         switch (condition) {
             case 'Sunny': return Colors.warning;
@@ -28,11 +17,23 @@ export default function WeatherCard({ forecast }: WeatherCardProps) {
         }
     };
 
+    const getWeatherIcon = (condition: string) => {
+        const color = getConditionColor(condition);
+        const size = 24;
+        switch (condition) {
+            case 'Sunny': return <Ionicons name="sunny" size={size} color={color} />;
+            case 'Cloudy': return <Ionicons name="cloud" size={size} color={color} />;
+            case 'Rain': return <Ionicons name="rainy" size={size} color={color} />;
+            case 'Storm': return <Ionicons name="thunderstorm" size={size} color={color} />;
+            default: return <Ionicons name="partly-sunny" size={size} color={color} />;
+        }
+    };
+
     return (
         <View style={styles.container}>
             <View style={styles.header}>
                 <Text style={styles.date}>{forecast.date}</Text>
-                <Ionicons name={getIconName(forecast.condition)} size={24} color={getConditionColor(forecast.condition)} />
+                {getWeatherIcon(forecast.condition)}
             </View>
             <View style={styles.details}>
                 <Text style={styles.temp}>{forecast.temp}°F</Text>

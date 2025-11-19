@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
 import { Job, MOCK_CUSTOMERS } from '../constants/MockData';
@@ -39,7 +38,7 @@ export default function JobCard({ job, onReschedule }: JobCardProps) {
             {job.weatherImpact !== 'None' && (
                 <View style={[styles.alertBox, job.weatherImpact === 'High' ? styles.alertHigh : styles.alertLow]}>
                     <Ionicons
-                        name="warning"
+                        name="alert-circle-outline"
                         size={20}
                         color={job.weatherImpact === 'High' ? Colors.error : Colors.warning}
                     />
