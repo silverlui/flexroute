@@ -5,19 +5,19 @@
 
 export const Colors = {
   dark: {
-    background: '#0F172A', // Slate 900
-    surface: '#1E293B',    // Slate 800
-    surfaceHighlight: '#334155', // Slate 700
-    text: '#F8FAFC',       // Slate 50
-    textSecondary: '#94A3B8', // Slate 400
-    primary: '#38BDF8',    // Sky 400
-    secondary: '#818CF8',  // Indigo 400
-    accent: '#F472B6',     // Pink 400
-    success: '#4ADE80',    // Green 400
-    warning: '#FACC15',    // Yellow 400
-    error: '#F87171',      // Red 400
-    info: '#60A5FA',       // Blue 400
-    border: '#334155',     // Slate 700
+    background: '#0A0A0A', // Near black
+    surface: '#141414',    // Dark grey
+    surfaceHighlight: '#1F1F1F', // Medium dark grey
+    text: '#FFFFFF',       // White
+    textSecondary: '#6B7280', // Grey 500
+    primary: '#3B82F6',    // Blue 500
+    secondary: '#8B5CF6',  // Violet 500
+    accent: '#1E3A8A',     // Blue 900 (dark blue)
+    success: '#22C55E',    // Green 500
+    warning: '#F59E0B',    // Amber 500
+    error: '#EF4444',      // Red 500
+    info: '#06B6D4',       // Cyan 500
+    border: '#262626',     // Neutral 800
   },
   light: {
     // Fallback for light mode if needed, but design is dark-first

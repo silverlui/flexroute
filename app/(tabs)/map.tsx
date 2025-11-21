@@ -1,11 +1,14 @@
 import Colors from '@/constants/Colors';
-import { Job, MOCK_CUSTOMERS, MOCK_JOBS } from '@/constants/MockData';
+import { Job, MOCK_JOBS } from '@/constants/MockData';
+import { useJobs } from '@/context/JobsContext';
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, LayoutAnimation, Linking, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import MapViewDirections from 'react-native-maps-directions';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -14,6 +17,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 export default function MapScreen() {
     const { location } = useUserLocation();
+    const { jobs, updateJobStatus, getJobsByDate, setOptimizedRoute, isRouteOptimized, navigateToJobId, setNavigateToJobId, getCustomerById } = useJobs();
     const mapRef = useRef<MapView>(null);
     const [region, setRegion] = useState({
         latitude: 26.5628,
@@ -24,7 +28,7 @@ export default function MapScreen() {
     const [displayJobs, setDisplayJobs] = useState<Job[]>([]);
 
     const panToJob = (job: Job) => {
-        const customer = MOCK_CUSTOMERS.find(c => c.id === job.customerId);
+        const customer = getCustomerById(job.customerId);
         if (customer && mapRef.current) {
             mapRef.current.animateToRegion({
                 latitude: customer.latitude,
@@ -132,7 +136,59 @@ export default function MapScreen() {
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
     const [timerActive, setTimerActive] = useState(false);
     const [elapsedTime, setElapsedTime] = useState(0);
-    const [hasOptimized, setHasOptimized] = useState(false);
+
+    // Swipe navigation state
+    const translateX = useSharedValue(0);
+
+    const navigateToNextJob = () => {
+        const currentIndex = displayJobs.findIndex(j => j.id === selectedJobId);
+        if (currentIndex < displayJobs.length - 1) {
+            const nextJob = displayJobs[currentIndex + 1];
+            setSelectedJobId(nextJob.id);
+            panToJob(nextJob);
+            // Reset timer for the new job if it's not in progress
+            if (nextJob.status !== 'In Progress') {
+                setTimerActive(false);
+                setElapsedTime(0);
+            }
+        }
+    };
+
+    const navigateToPrevJob = () => {
+        const currentIndex = displayJobs.findIndex(j => j.id === selectedJobId);
+        if (currentIndex > 0) {
+            const prevJob = displayJobs[currentIndex - 1];
+            setSelectedJobId(prevJob.id);
+            panToJob(prevJob);
+            // Reset timer for the new job if it's not in progress
+            if (prevJob.status !== 'In Progress') {
+                setTimerActive(false);
+                setElapsedTime(0);
+            }
+        }
+    };
+
+    const swipeGesture = Gesture.Pan()
+        .onUpdate((event) => {
+            translateX.value = event.translationX;
+        })
+        .onEnd((event) => {
+            const SWIPE_THRESHOLD = 80;
+
+            if (event.translationX < -SWIPE_THRESHOLD) {
+                // Swipe left - go to next job
+                runOnJS(navigateToNextJob)();
+            } else if (event.translationX > SWIPE_THRESHOLD) {
+                // Swipe right - go to previous job
+                runOnJS(navigateToPrevJob)();
+            }
+
+            translateX.value = withSpring(0, { damping: 20, stiffness: 200 });
+        });
+
+    const animatedOverlayStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: translateX.value * 0.3 }],
+    }));
 
     useEffect(() => {
         let interval: NodeJS.Timeout;
@@ -168,22 +224,18 @@ export default function MapScreen() {
     };
 
     const startJob = () => {
-        setDisplayJobs(prev => prev.map(job =>
-            job.id === selectedJobId
-                ? { ...job, status: 'In Progress' }
-                : job
-        ));
+        if (selectedJobId) {
+            updateJobStatus(selectedJobId, 'In Progress');
+        }
         setTimerActive(true);
     };
 
     const endJob = () => {
         setTimerActive(false);
 
-        setDisplayJobs(prev => prev.map(job =>
-            job.id === selectedJobId
-                ? { ...job, status: 'Completed' }
-                : job
-        ));
+        if (selectedJobId) {
+            updateJobStatus(selectedJobId, 'Completed');
+        }
 
         // Find next scheduled job
         const currentIndex = displayJobs.findIndex(j => j.id === selectedJobId);
@@ -221,7 +273,7 @@ export default function MapScreen() {
 
     const openDirections = () => {
         const job = displayJobs.find(j => j.id === selectedJobId);
-        const customer = MOCK_CUSTOMERS.find(c => c.id === job?.customerId);
+        const customer = getCustomerById(job?.customerId || '');
         if (!customer) return;
 
         const scheme = Platform.select({ ios: 'maps:0,0?q=', android: 'geo:0,0?q=' });
@@ -237,14 +289,20 @@ export default function MapScreen() {
         }
     };
 
+    // Clear selection only when date changes
     useEffect(() => {
-        resetRoute();
-        setHasOptimized(false);
+        setSelectedJobId(null);
+        setTimerActive(false);
+        setElapsedTime(0);
     }, [selectedDate]);
 
+    // Update display jobs when jobs or date changes, but preserve selection
+    useEffect(() => {
+        resetRoute();
+    }, [selectedDate, jobs]);
+
     const resetRoute = () => {
-        const initialJobs = MOCK_JOBS.filter(job => job.date === selectedDate)
-            .sort((a, b) => a.time.localeCompare(b.time));
+        const initialJobs = getJobsByDate(selectedDate);
         setDisplayJobs(initialJobs);
     };
 
@@ -257,7 +315,7 @@ export default function MapScreen() {
             let currentLon = location.lon;
 
             for (const job of jobs) {
-                const customer = MOCK_CUSTOMERS.find(c => c.id === job.customerId);
+                const customer = getCustomerById(job.customerId);
                 if (customer) {
                     totalDist += Math.sqrt(
                         Math.pow(customer.latitude - currentLat, 2) +
@@ -281,7 +339,7 @@ export default function MapScreen() {
 
             for (let i = 0; i < unvisited.length; i++) {
                 const job = unvisited[i];
-                const customer = MOCK_CUSTOMERS.find(c => c.id === job.customerId);
+                const customer = getCustomerById(job.customerId);
                 if (customer) {
                     const dist = Math.sqrt(
                         Math.pow(customer.latitude - currentLat, 2) +
@@ -296,7 +354,7 @@ export default function MapScreen() {
 
             if (nearestIndex !== -1) {
                 const nextJob = unvisited[nearestIndex];
-                const customer = MOCK_CUSTOMERS.find(c => c.id === nextJob.customerId);
+                const customer = getCustomerById(nextJob.customerId);
                 if (customer) {
                     currentLat = customer.latitude;
                     currentLon = customer.longitude;
@@ -327,6 +385,8 @@ export default function MapScreen() {
         }
 
         setDisplayJobs(route);
+        // Save optimized order to context
+        setOptimizedRoute(selectedDate, route.map(j => j.id));
     };
 
     useEffect(() => {
@@ -337,13 +397,37 @@ export default function MapScreen() {
                 latitudeDelta: 0.1,
                 longitudeDelta: 0.1,
             });
-
-            if (!hasOptimized && displayJobs.length > 0) {
-                optimizeRoute();
-                setHasOptimized(true);
-            }
         }
-    }, [location, hasOptimized, displayJobs]);
+    }, [location]);
+
+    // Handle navigation from Schedule tab
+    useEffect(() => {
+        if (navigateToJobId) {
+            // Find the job
+            const job = jobs.find(j => j.id === navigateToJobId);
+            if (job) {
+                // Switch to the job's date if different
+                if (job.date !== selectedDate) {
+                    setSelectedDate(job.date);
+                    const jobDateObj = new Date(job.date);
+                    if (jobDateObj.getMonth() !== currentMonth.getMonth() || jobDateObj.getFullYear() !== currentMonth.getFullYear()) {
+                        setCurrentMonth(new Date(jobDateObj.getFullYear(), jobDateObj.getMonth(), 1));
+                    }
+                }
+
+                // Select and pan to the job after a short delay to allow date change to process
+                setTimeout(() => {
+                    setSelectedJobId(navigateToJobId);
+                    panToJob(job);
+                    setTimerActive(false);
+                    setElapsedTime(0);
+                }, 100);
+            }
+
+            // Clear the navigation state
+            setNavigateToJobId(null);
+        }
+    }, [navigateToJobId]);
 
     const selectedDateObj = useMemo(() => new Date(selectedDate), [selectedDate]);
     const formattedSelectedDate = selectedDateObj.toLocaleDateString('en-US', {
@@ -371,7 +455,7 @@ export default function MapScreen() {
                 showsUserLocation={true}
             >
                 {displayJobs.map((job, index) => {
-                    const customer = MOCK_CUSTOMERS.find(c => c.id === job.customerId);
+                    const customer = getCustomerById(job.customerId);
                     if (!customer) return null;
 
                     let pinColor = Colors.primary;
@@ -416,16 +500,16 @@ export default function MapScreen() {
                     <MapViewDirections
                         origin={(() => {
                             const firstJob = displayJobs[0];
-                            const firstCustomer = MOCK_CUSTOMERS.find(c => c.id === firstJob.customerId);
+                            const firstCustomer = getCustomerById(firstJob.customerId);
                             return firstCustomer ? { latitude: firstCustomer.latitude, longitude: firstCustomer.longitude } : { latitude: location.lat, longitude: location.lon };
                         })()}
                         destination={(() => {
                             const lastJob = displayJobs[displayJobs.length - 1];
-                            const lastCustomer = MOCK_CUSTOMERS.find(c => c.id === lastJob.customerId);
+                            const lastCustomer = getCustomerById(lastJob.customerId);
                             return lastCustomer ? { latitude: lastCustomer.latitude, longitude: lastCustomer.longitude } : { latitude: location.lat, longitude: location.lon };
                         })()}
                         waypoints={displayJobs.slice(1, -1).map(job => {
-                            const customer = MOCK_CUSTOMERS.find(c => c.id === job.customerId);
+                            const customer = getCustomerById(job.customerId);
                             return customer ? { latitude: customer.latitude, longitude: customer.longitude } : null;
                         }).filter((wp): wp is { latitude: number; longitude: number } => wp !== null)}
                         apikey={process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || ''}
@@ -536,13 +620,36 @@ export default function MapScreen() {
                     )}
                 </View>
 
-                {/* Job count badge */}
+                {/* Job count and optimize button */}
                 {displayJobs.length > 0 && !selectedJobId && (
-                    <View style={styles.jobCountBadge}>
-                        <Ionicons name="briefcase" size={14} color={Colors.primary} />
-                        <Text style={styles.jobCountText}>
-                            {displayJobs.length} job{displayJobs.length !== 1 ? 's' : ''}
-                        </Text>
+                    <View style={styles.topActionRow}>
+                        <View style={styles.jobCountBadge}>
+                            <Ionicons name="briefcase" size={14} color={Colors.primary} />
+                            <Text style={styles.jobCountText}>
+                                {displayJobs.length} job{displayJobs.length !== 1 ? 's' : ''}
+                            </Text>
+                        </View>
+                        {location && (
+                            <TouchableOpacity
+                                style={[
+                                    styles.optimizeButton,
+                                    isRouteOptimized(selectedDate) && styles.optimizeButtonActive
+                                ]}
+                                onPress={optimizeRoute}
+                            >
+                                <Ionicons
+                                    name="navigate"
+                                    size={14}
+                                    color={isRouteOptimized(selectedDate) ? Colors.success : Colors.primary}
+                                />
+                                <Text style={[
+                                    styles.optimizeButtonText,
+                                    isRouteOptimized(selectedDate) && styles.optimizeButtonTextActive
+                                ]}>
+                                    {isRouteOptimized(selectedDate) ? 'Optimized' : 'Optimize'}
+                                </Text>
+                            </TouchableOpacity>
+                        )}
                     </View>
                 )}
             </SafeAreaView>
@@ -561,17 +668,18 @@ export default function MapScreen() {
             {/* Job overlay */}
             <SafeAreaView style={styles.overlay} pointerEvents="box-none">
                 {selectedJobId && (
-                    <View style={styles.jobOverlay}>
-                        {(() => {
-                            const job = displayJobs.find(j => j.id === selectedJobId);
-                            const customer = MOCK_CUSTOMERS.find(c => c.id === job?.customerId);
-                            if (!job || !customer) return null;
+                    <GestureDetector gesture={swipeGesture}>
+                        <Animated.View style={[styles.jobOverlay, animatedOverlayStyle]}>
+                            {(() => {
+                                const job = displayJobs.find(j => j.id === selectedJobId);
+                                const customer = getCustomerById(job?.customerId || '');
+                                if (!job || !customer) return null;
 
-                            const jobIndex = displayJobs.findIndex(j => j.id === selectedJobId) + 1;
+                                const jobIndex = displayJobs.findIndex(j => j.id === selectedJobId) + 1;
 
-                            return (
-                                <>
-                                    <View style={styles.jobHeader}>
+                                return (
+                                    <>
+                                        <View style={styles.jobHeader}>
                                         <View style={styles.jobHeaderLeft}>
                                             <View style={[styles.jobIndexBadge, { backgroundColor: Colors.primary }]}>
                                                 <Text style={styles.jobIndexText}>{jobIndex}</Text>
@@ -637,11 +745,12 @@ export default function MapScreen() {
                                             <Ionicons name="play-circle" size={20} color="#fff" />
                                             <Text style={styles.startJobButtonText}>Start Job</Text>
                                         </TouchableOpacity>
-                                    )}
-                                </>
-                            );
-                        })()}
-                    </View>
+                                        )}
+                                    </>
+                                );
+                            })()}
+                        </Animated.View>
+                    </GestureDetector>
                 )}
             </SafeAreaView>
         </View>
@@ -761,7 +870,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 12,
-        marginTop: 8,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
@@ -773,6 +881,37 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: Colors.text,
         marginLeft: 6,
+    },
+    topActionRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: 8,
+    },
+    optimizeButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: Colors.surface,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 12,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+        gap: 4,
+    },
+    optimizeButtonActive: {
+        backgroundColor: Colors.success + '20',
+    },
+    optimizeButtonText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: Colors.primary,
+    },
+    optimizeButtonTextActive: {
+        color: Colors.success,
     },
     overlay: {
         position: 'absolute',

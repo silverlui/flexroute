@@ -12,6 +12,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '@/context/AuthContext';
 
 interface MenuItemProps {
     icon: keyof typeof Ionicons.glyphMap;
@@ -37,6 +38,7 @@ function MenuItem({ icon, label, onPress, showArrow = true, rightElement, iconCo
 }
 
 export default function MoreScreen() {
+    const { user, signOut } = useAuth();
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const [locationEnabled, setLocationEnabled] = useState(true);
     const [weatherAlertsEnabled, setWeatherAlertsEnabled] = useState(true);
@@ -91,7 +93,17 @@ export default function MoreScreen() {
             'Are you sure you want to log out?',
             [
                 { text: 'Cancel', style: 'cancel' },
-                { text: 'Log Out', style: 'destructive', onPress: () => console.log('Logged out') }
+                {
+                    text: 'Log Out',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await signOut();
+                        } catch (error: any) {
+                            Alert.alert('Error', error.message || 'Failed to log out');
+                        }
+                    }
+                }
             ]
         );
     };
@@ -106,11 +118,18 @@ export default function MoreScreen() {
                 {/* Profile Card */}
                 <TouchableOpacity style={styles.profileCard} onPress={handleProfilePress}>
                     <View style={styles.profileAvatar}>
-                        <Text style={styles.profileAvatarText}>JD</Text>
+                        <Text style={styles.profileAvatarText}>
+                            {user?.user_metadata?.first_name?.[0] || user?.email?.[0]?.toUpperCase() || '?'}
+                            {user?.user_metadata?.last_name?.[0] || ''}
+                        </Text>
                     </View>
                     <View style={styles.profileInfo}>
-                        <Text style={styles.profileName}>John Doe</Text>
-                        <Text style={styles.profileEmail}>john@flexroute.app</Text>
+                        <Text style={styles.profileName}>
+                            {user?.user_metadata?.first_name && user?.user_metadata?.last_name
+                                ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
+                                : user?.email || 'User'}
+                        </Text>
+                        <Text style={styles.profileEmail}>{user?.email || ''}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
                 </TouchableOpacity>

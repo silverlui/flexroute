@@ -36,27 +36,72 @@ interface CustomerFormModalProps {
     visible: boolean;
     onClose: () => void;
     onSubmit: (customer: Partial<Customer> & { email?: string; phone?: string; scheduleType?: string; recurringFrequency?: string; recurringDay?: string; oneTimeDate?: string; preferredTime?: string; gateCode?: string }) => void;
+    editingCustomer?: Customer | null;
 }
 
-export default function CustomerFormModal({ visible, onClose, onSubmit }: CustomerFormModalProps) {
+export default function CustomerFormModal({ visible, onClose, onSubmit, editingCustomer }: CustomerFormModalProps) {
     const [step, setStep] = useState(1);
-    const [formData, setFormData] = useState<CustomerFormData>({
-        name: '',
-        email: '',
-        phone: '',
-        address: '',
-        city: '',
-        state: 'FL',
-        zipCode: '',
-        serviceType: 'Lawn',
-        scheduleType: 'recurring',
-        recurringFrequency: 'weekly',
-        recurringDay: 'Monday',
-        oneTimeDate: '',
-        preferredTime: '9:00 AM',
-        notes: '',
-        gateCode: '',
-    });
+
+    const getInitialFormData = (): CustomerFormData => {
+        if (editingCustomer) {
+            // Parse address into components
+            const addressParts = editingCustomer.address.split(', ');
+            const street = addressParts[0] || '';
+            const city = addressParts[1] || '';
+            const stateZip = addressParts[2]?.split(' ') || ['FL', ''];
+
+            // Extract gate code from notes if present
+            const gateCodeMatch = editingCustomer.notes.match(/Gate code: (\d+)/);
+            const gateCode = gateCodeMatch ? gateCodeMatch[1] : '';
+            const notes = editingCustomer.notes.replace(/\nGate code: \d+/, '').trim();
+
+            return {
+                name: editingCustomer.name,
+                email: '',
+                phone: '',
+                address: street,
+                city: city,
+                state: stateZip[0] || 'FL',
+                zipCode: stateZip[1] || '',
+                serviceType: editingCustomer.serviceType,
+                scheduleType: 'recurring',
+                recurringFrequency: 'weekly',
+                recurringDay: 'Monday',
+                oneTimeDate: '',
+                preferredTime: '9:00 AM',
+                notes: notes,
+                gateCode: gateCode,
+            };
+        }
+        return {
+            name: '',
+            email: '',
+            phone: '',
+            address: '',
+            city: '',
+            state: 'FL',
+            zipCode: '',
+            serviceType: 'Lawn',
+            scheduleType: 'recurring',
+            recurringFrequency: 'weekly',
+            recurringDay: 'Monday',
+            oneTimeDate: '',
+            preferredTime: '9:00 AM',
+            notes: '',
+            gateCode: '',
+        };
+    };
+
+    const [formData, setFormData] = useState<CustomerFormData>(getInitialFormData());
+
+    // Reset form when editingCustomer changes
+    React.useEffect(() => {
+        if (visible) {
+            setFormData(getInitialFormData());
+            setStep(1);
+            setErrors({});
+        }
+    }, [visible, editingCustomer]);
 
     const [errors, setErrors] = useState<Partial<Record<keyof CustomerFormData, string>>>({});
 
@@ -72,15 +117,26 @@ export default function CustomerFormModal({ visible, onClose, onSubmit }: Custom
 
         if (stepNumber === 1) {
             if (!formData.name.trim()) newErrors.name = 'Name is required';
-            if (!formData.email.trim()) {
-                newErrors.email = 'Email is required';
-            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-                newErrors.email = 'Invalid email format';
-            }
-            if (!formData.phone.trim()) {
-                newErrors.phone = 'Phone is required';
-            } else if (!/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
-                newErrors.phone = 'Invalid phone number';
+            // Email and phone only required for new customers
+            if (!editingCustomer) {
+                if (!formData.email.trim()) {
+                    newErrors.email = 'Email is required';
+                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+                    newErrors.email = 'Invalid email format';
+                }
+                if (!formData.phone.trim()) {
+                    newErrors.phone = 'Phone is required';
+                } else if (!/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
+                    newErrors.phone = 'Invalid phone number';
+                }
+            } else {
+                // For editing, validate only if provided
+                if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+                    newErrors.email = 'Invalid email format';
+                }
+                if (formData.phone.trim() && !/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
+                    newErrors.phone = 'Invalid phone number';
+                }
             }
         } else if (stepNumber === 2) {
             if (!formData.address.trim()) newErrors.address = 'Address is required';
@@ -470,7 +526,7 @@ export default function CustomerFormModal({ visible, onClose, onSubmit }: Custom
                     <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
                         <Ionicons name="close" size={24} color={Colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>New Customer</Text>
+                    <Text style={styles.headerTitle}>{editingCustomer ? 'Edit Customer' : 'New Customer'}</Text>
                     <View style={styles.closeButton} />
                 </View>
 
@@ -498,7 +554,7 @@ export default function CustomerFormModal({ visible, onClose, onSubmit }: Custom
                         </TouchableOpacity>
                     ) : (
                         <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-                            <Text style={styles.submitButtonText}>Create Customer</Text>
+                            <Text style={styles.submitButtonText}>{editingCustomer ? 'Save Changes' : 'Create Customer'}</Text>
                         </TouchableOpacity>
                     )}
                 </View>
@@ -773,6 +829,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         backgroundColor: Colors.primary,
         alignItems: 'center',
+        bottom: 8,
     },
     nextButtonFull: {
         flex: 1,

@@ -1,5 +1,6 @@
 import Colors from '@/constants/Colors';
-import { Customer, Job, MOCK_JOBS } from '@/constants/MockData';
+import { Customer, Job } from '@/constants/MockData';
+import { useJobs } from '@/context/JobsContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import {
@@ -17,14 +18,19 @@ interface CustomerDetailsModalProps {
     visible: boolean;
     customer: Customer | null;
     onClose: () => void;
+    onJobSelect?: (jobId: string) => void;
+    onEdit?: (customer: Customer) => void;
+    onScheduleJob?: (customer: Customer) => void;
 }
 
-export default function CustomerDetailsModal({ visible, customer, onClose }: CustomerDetailsModalProps) {
+export default function CustomerDetailsModal({ visible, customer, onClose, onJobSelect, onEdit, onScheduleJob }: CustomerDetailsModalProps) {
+    const { jobs } = useJobs();
+
     const customerJobs = useMemo(() => {
         if (!customer) return [];
-        return MOCK_JOBS.filter(job => job.customerId === customer.id)
+        return jobs.filter(job => job.customerId === customer.id)
             .sort((a, b) => b.date.localeCompare(a.date));
-    }, [customer]);
+    }, [customer, jobs]);
 
     const completedJobs = customerJobs.filter(j => j.status === 'Completed').length;
     const upcomingJobs = customerJobs.filter(j => j.status === 'Scheduled' || j.status === 'In Progress').length;
@@ -76,7 +82,10 @@ export default function CustomerDetailsModal({ visible, customer, onClose }: Cus
                         <Ionicons name="close" size={24} color={Colors.text} />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Customer Details</Text>
-                    <TouchableOpacity style={styles.closeButton}>
+                    <TouchableOpacity
+                        style={styles.closeButton}
+                        onPress={() => onEdit?.(customer)}
+                    >
                         <Ionicons name="create-outline" size={24} color={Colors.primary} />
                     </TouchableOpacity>
                 </View>
@@ -204,23 +213,36 @@ export default function CustomerDetailsModal({ visible, customer, onClose }: Cus
                             </View>
                         ) : (
                             customerJobs.slice(0, 5).map((job) => (
-                                <View key={job.id} style={styles.jobItem}>
+                                <TouchableOpacity
+                                    key={job.id}
+                                    style={styles.jobItem}
+                                    onPress={() => onJobSelect?.(job.id)}
+                                    activeOpacity={onJobSelect ? 0.7 : 1}
+                                >
                                     <View style={styles.jobInfo}>
                                         <Text style={styles.jobDate}>{job.date}</Text>
                                         <Text style={styles.jobTime}>{job.time} • {job.predictedDuration}</Text>
                                     </View>
-                                    <View style={[styles.jobStatus, { backgroundColor: getStatusColor(job.status) + '20' }]}>
-                                        <Text style={[styles.jobStatusText, { color: getStatusColor(job.status) }]}>
-                                            {job.status}
-                                        </Text>
+                                    <View style={styles.jobItemRight}>
+                                        <View style={[styles.jobStatus, { backgroundColor: getStatusColor(job.status) + '20' }]}>
+                                            <Text style={[styles.jobStatusText, { color: getStatusColor(job.status) }]}>
+                                                {job.status}
+                                            </Text>
+                                        </View>
+                                        {onJobSelect && (
+                                            <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+                                        )}
                                     </View>
-                                </View>
+                                </TouchableOpacity>
                             ))
                         )}
                     </View>
 
                     {/* Add Job Button */}
-                    <TouchableOpacity style={styles.addJobButton}>
+                    <TouchableOpacity
+                        style={styles.addJobButton}
+                        onPress={() => onScheduleJob?.(customer)}
+                    >
                         <Ionicons name="add-circle-outline" size={20} color={Colors.primary} />
                         <Text style={styles.addJobText}>Schedule New Job</Text>
                     </TouchableOpacity>
@@ -419,6 +441,11 @@ const styles = StyleSheet.create({
     },
     jobInfo: {
         flex: 1,
+    },
+    jobItemRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
     },
     jobDate: {
         fontSize: 14,

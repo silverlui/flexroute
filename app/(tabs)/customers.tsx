@@ -1,40 +1,157 @@
 import CustomerDetailsModal from '@/components/CustomerDetailsModal';
 import CustomerFormModal from '@/components/CustomerFormModal';
+import ScheduleJobModal from '@/components/ScheduleJobModal';
 import Colors from '@/constants/Colors';
-import { Customer, MOCK_CUSTOMERS } from '@/constants/MockData';
+import { Customer } from '@/constants/MockData';
+import { useJobs } from '@/context/JobsContext';
+import { geocodeAddress } from '@/services/GeocodingService';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function CustomersScreen() {
+    const router = useRouter();
+    const { setNavigateToJobId, customers, updateCustomer, addCustomer } = useJobs();
     const [isFormModalVisible, setIsFormModalVisible] = useState(false);
     const [isDetailsModalVisible, setIsDetailsModalVisible] = useState(false);
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-    const [customers, setCustomers] = useState<Customer[]>(MOCK_CUSTOMERS);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+    const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
+    const [customerForSchedule, setCustomerForSchedule] = useState<Customer | null>(null);
+
+    // Filter customers based on search query
+    const filteredCustomers = customers.filter(customer => {
+        const query = searchQuery.toLowerCase();
+        return (
+            customer.name.toLowerCase().includes(query) ||
+            customer.address.toLowerCase().includes(query) ||
+            customer.serviceType.toLowerCase().includes(query)
+        );
+    });
 
     const handleCustomerPress = (customer: Customer) => {
         setSelectedCustomer(customer);
         setIsDetailsModalVisible(true);
     };
 
-    const handleAddCustomer = (customerData: Partial<Customer> & { email?: string; phone?: string }) => {
-        const newCustomer: Customer = {
-            id: `c${Date.now()}`,
-            name: customerData.name || '',
-            address: customerData.address || '',
-            latitude: 26.6100 + (Math.random() - 0.5) * 0.04,
-            longitude: -81.9700 + (Math.random() - 0.5) * 0.04,
-            serviceType: customerData.serviceType || 'Lawn',
-            status: 'Pending',
-            lastServiceDate: 'N/A',
-            nextServiceDate: new Date().toISOString().split('T')[0],
-            notes: customerData.notes || '',
-            avatarUrl: `https://i.pravatar.cc/150?u=${Date.now()}`,
-        };
+    const handleJobSelect = (jobId: string) => {
+        setNavigateToJobId(jobId);
+        setIsDetailsModalVisible(false);
+        router.push('/map');
+    };
 
-        setCustomers(prev => [newCustomer, ...prev]);
+    const handleAddCustomer = async (customerData: Partial<Customer> & { email?: string; phone?: string }) => {
+        if (editingCustomer) {
+            // Check if address changed
+            const addressChanged = customerData.address && customerData.address !== editingCustomer.address;
+
+            let updates: Partial<Customer> = {
+                name: customerData.name || editingCustomer.name,
+                address: customerData.address || editingCustomer.address,
+                serviceType: customerData.serviceType || editingCustomer.serviceType,
+                notes: customerData.notes || editingCustomer.notes,
+            };
+
+            // Geocode new address if it changed
+            if (addressChanged) {
+                const coords = await geocodeAddress(customerData.address!);
+                if (coords) {
+                    updates.latitude = coords.latitude;
+                    updates.longitude = coords.longitude;
+                }
+            }
+
+            // Update existing customer using context
+            updateCustomer(editingCustomer.id, updates);
+            setIsFormModalVisible(false);
+            setEditingCustomer(null);
+            Alert.alert('Success', `${customerData.name} has been updated.`);
+        } else {
+            // Geocode the new customer's address
+            const coords = await geocodeAddress(customerData.address || '');
+
+            // Create new customer
+            const newCustomer: Customer = {
+                id: `c${Date.now()}`,
+                name: customerData.name || '',
+                address: customerData.address || '',
+                latitude: coords?.latitude || 26.6100 + (Math.random() - 0.5) * 0.04,
+                longitude: coords?.longitude || -81.9700 + (Math.random() - 0.5) * 0.04,
+                serviceType: customerData.serviceType || 'Lawn',
+                status: 'Pending',
+                lastServiceDate: 'N/A',
+                nextServiceDate: new Date().toISOString().split('T')[0],
+                notes: customerData.notes || '',
+                avatarUrl: `https://i.pravatar.cc/150?u=${Date.now()}`,
+            };
+
+            // Add customer using context
+            addCustomer(newCustomer);
+            setIsFormModalVisible(false);
+
+            // Ask if user wants to schedule a job
+            Alert.alert(
+                'Customer Added',
+                `${newCustomer.name} has been added. Would you like to schedule their first job?`,
+                [
+                    {
+                        text: 'Later',
+                        style: 'cancel'
+                    },
+                    {
+                        text: 'Schedule Job',
+                        onPress: () => {
+                            setCustomerForSchedule(newCustomer);
+                            setIsScheduleModalVisible(true);
+                        }
+                    }
+                ]
+            );
+        }
+    };
+
+    const handleEditCustomer = (customer: Customer) => {
+        setEditingCustomer(customer);
+        setIsDetailsModalVisible(false);
+        setIsFormModalVisible(true);
+    };
+
+    const handleCloseForm = () => {
         setIsFormModalVisible(false);
-        Alert.alert('Success', `${newCustomer.name} has been added as a new customer.`);
+        setEditingCustomer(null);
+    };
+
+    const handleScheduleJob = (customer: Customer) => {
+        setCustomerForSchedule(customer);
+        setIsDetailsModalVisible(false);
+        setIsScheduleModalVisible(true);
+    };
+
+    const handleJobScheduled = (jobData: {
+        customerId: string;
+        date: string;
+        time: string;
+        duration: string;
+        notes: string;
+    }) => {
+        // In a real app, this would add the job to the database
+        const customer = customers.find(c => c.id === jobData.customerId);
+        const dateStr = new Date(jobData.date).toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric'
+        });
+
+        Alert.alert(
+            'Job Scheduled',
+            `${customer?.serviceType} service for ${customer?.name} has been scheduled for ${dateStr} at ${jobData.time}`,
+            [{ text: 'OK' }]
+        );
+
+        setIsScheduleModalVisible(false);
+        setCustomerForSchedule(null);
     };
 
     const renderCustomerItem = ({ item }: { item: Customer }) => (
@@ -79,21 +196,68 @@ export default function CustomersScreen() {
                     <Ionicons name="add" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
             </View>
+
+            {/* Search Bar */}
+            <View style={styles.searchContainer}>
+                <View style={styles.searchBar}>
+                    <Ionicons name="search" size={20} color={Colors.textSecondary} />
+                    <TextInput
+                        style={styles.searchInput}
+                        placeholder="Search customers..."
+                        placeholderTextColor={Colors.textSecondary}
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                    />
+                    {searchQuery.length > 0 && (
+                        <TouchableOpacity onPress={() => setSearchQuery('')}>
+                            <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
+                        </TouchableOpacity>
+                    )}
+                </View>
+            </View>
+
+            {/* Results count */}
+            {searchQuery.length > 0 && (
+                <Text style={styles.resultsCount}>
+                    {filteredCustomers.length} result{filteredCustomers.length !== 1 ? 's' : ''}
+                </Text>
+            )}
+
             <FlatList
-                data={customers}
+                data={filteredCustomers}
                 renderItem={renderCustomerItem}
                 keyExtractor={item => item.id}
                 contentContainerStyle={styles.listContent}
+                ListEmptyComponent={
+                    <View style={styles.emptyState}>
+                        <Ionicons name="search-outline" size={48} color={Colors.textSecondary} />
+                        <Text style={styles.emptyStateTitle}>No customers found</Text>
+                        <Text style={styles.emptyStateText}>Try a different search term</Text>
+                    </View>
+                }
             />
             <CustomerFormModal
                 visible={isFormModalVisible}
-                onClose={() => setIsFormModalVisible(false)}
+                onClose={handleCloseForm}
                 onSubmit={handleAddCustomer}
+                editingCustomer={editingCustomer}
             />
             <CustomerDetailsModal
                 visible={isDetailsModalVisible}
                 customer={selectedCustomer}
                 onClose={() => setIsDetailsModalVisible(false)}
+                onJobSelect={handleJobSelect}
+                onEdit={handleEditCustomer}
+                onScheduleJob={handleScheduleJob}
+            />
+            <ScheduleJobModal
+                visible={isScheduleModalVisible}
+                customer={customerForSchedule}
+                onClose={() => {
+                    setIsScheduleModalVisible(false);
+                    setCustomerForSchedule(null);
+                }}
+                onSchedule={handleJobScheduled}
             />
         </SafeAreaView>
     );
@@ -110,7 +274,49 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingHorizontal: 16,
         paddingTop: 16,
-        paddingBottom: 16,
+        paddingBottom: 8,
+    },
+    searchContainer: {
+        paddingHorizontal: 16,
+        paddingBottom: 8,
+    },
+    searchBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: Colors.surface,
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    searchInput: {
+        flex: 1,
+        fontSize: 16,
+        color: Colors.text,
+        marginLeft: 8,
+        paddingVertical: 0,
+    },
+    resultsCount: {
+        paddingHorizontal: 16,
+        paddingBottom: 8,
+        fontSize: 13,
+        color: Colors.textSecondary,
+    },
+    emptyState: {
+        alignItems: 'center',
+        paddingVertical: 48,
+    },
+    emptyStateTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: Colors.text,
+        marginTop: 12,
+    },
+    emptyStateText: {
+        fontSize: 14,
+        color: Colors.textSecondary,
+        marginTop: 4,
     },
     title: {
         fontSize: 32,
@@ -121,7 +327,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: Colors.surfaceHighlight,
+        backgroundColor: Colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
     },
