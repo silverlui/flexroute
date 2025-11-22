@@ -1,21 +1,23 @@
-import CustomerDetailsModal from '@/components/CustomerDetailsModal';
 import CustomerFormModal from '@/components/CustomerFormModal';
 import ScheduleJobModal from '@/components/ScheduleJobModal';
-import Colors from '@/constants/Colors';
+import { Colors as ColorsConstants } from '@/constants/Colors';
 import { Customer } from '@/constants/MockData';
 import { useJobs } from '@/context/JobsContext';
 import { geocodeAddress } from '@/services/GeocodingService';
-import { Ionicons } from '@expo/vector-icons';
+import { Settings, Calendar, Plus, Search, XCircle } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, FlatList, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, FlatList, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
 
 export default function CustomersScreen() {
+    const colorScheme = useColorScheme();
+    const theme = colorScheme ?? 'light';
+    const Colors = ColorsConstants[theme];
+    const styles = useMemo(() => createStyles(Colors), [Colors]);
+
     const router = useRouter();
-    const { setNavigateToJobId, customers, updateCustomer, addCustomer } = useJobs();
+    const { customers, updateCustomer, addCustomer } = useJobs();
     const [isFormModalVisible, setIsFormModalVisible] = useState(false);
-    const [isDetailsModalVisible, setIsDetailsModalVisible] = useState(false);
-    const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
     const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
@@ -32,14 +34,7 @@ export default function CustomersScreen() {
     });
 
     const handleCustomerPress = (customer: Customer) => {
-        setSelectedCustomer(customer);
-        setIsDetailsModalVisible(true);
-    };
-
-    const handleJobSelect = (jobId: string) => {
-        setNavigateToJobId(jobId);
-        setIsDetailsModalVisible(false);
-        router.push('/map');
+        router.push(`/customer/${customer.id}`);
     };
 
     const handleAddCustomer = async (customerData: Partial<Customer> & { email?: string; phone?: string }) => {
@@ -112,21 +107,9 @@ export default function CustomersScreen() {
         }
     };
 
-    const handleEditCustomer = (customer: Customer) => {
-        setEditingCustomer(customer);
-        setIsDetailsModalVisible(false);
-        setIsFormModalVisible(true);
-    };
-
     const handleCloseForm = () => {
         setIsFormModalVisible(false);
         setEditingCustomer(null);
-    };
-
-    const handleScheduleJob = (customer: Customer) => {
-        setCustomerForSchedule(customer);
-        setIsDetailsModalVisible(false);
-        setIsScheduleModalVisible(true);
     };
 
     const handleJobScheduled = (jobData: {
@@ -156,33 +139,22 @@ export default function CustomersScreen() {
 
     const renderCustomerItem = ({ item }: { item: Customer }) => (
         <TouchableOpacity style={styles.card} onPress={() => handleCustomerPress(item)}>
-            <View style={styles.cardHeader}>
+            <View style={styles.cardContent}>
                 <View style={styles.avatarContainer}>
                     <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
                 </View>
                 <View style={styles.infoContainer}>
                     <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.address}>{item.address}</Text>
-                </View>
-                <View style={[styles.statusBadge,
-                item.status === 'Active' ? styles.statusActive :
-                    item.status === 'Issue' ? styles.statusIssue : styles.statusPending
-                ]}>
-                    <Text style={[styles.statusText,
-                    item.status === 'Active' ? styles.statusTextActive :
-                        item.status === 'Issue' ? styles.statusTextIssue : styles.statusTextPending
-                    ]}>{item.status}</Text>
-                </View>
-            </View>
-
-            <View style={styles.detailsContainer}>
-                <View style={styles.detailItem}>
-                    <Ionicons name="construct-outline" size={16} color={Colors.textSecondary} />
-                    <Text style={styles.detailText}>{item.serviceType}</Text>
-                </View>
-                <View style={styles.detailItem}>
-                    <Ionicons name="calendar-outline" size={16} color={Colors.textSecondary} />
-                    <Text style={styles.detailText}>Last: {item.lastServiceDate}</Text>
+                    <Text style={styles.address} numberOfLines={1}>{item.address}</Text>
+                    <View style={styles.metaRow}>
+                        <View style={styles.serviceTag}>
+                            <Settings size={12} color={Colors.primary} />
+                            <Text style={styles.serviceTagText}>{item.serviceType}</Text>
+                        </View>
+                        {item.nextServiceDate && (
+                            <Text style={styles.nextService}>Next: {item.nextServiceDate}</Text>
+                        )}
+                    </View>
                 </View>
             </View>
         </TouchableOpacity>
@@ -193,14 +165,14 @@ export default function CustomersScreen() {
             <View style={styles.header}>
                 <Text style={styles.title}>Customers</Text>
                 <TouchableOpacity style={styles.addButton} onPress={() => setIsFormModalVisible(true)}>
-                    <Ionicons name="add" size={24} color="#FFFFFF" />
+                    <Plus size={24} color="#FFFFFF" />
                 </TouchableOpacity>
             </View>
 
             {/* Search Bar */}
             <View style={styles.searchContainer}>
                 <View style={styles.searchBar}>
-                    <Ionicons name="search" size={20} color={Colors.textSecondary} />
+                    <Search size={20} color={Colors.textSecondary} />
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Search customers..."
@@ -210,7 +182,7 @@ export default function CustomersScreen() {
                     />
                     {searchQuery.length > 0 && (
                         <TouchableOpacity onPress={() => setSearchQuery('')}>
-                            <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
+                            <XCircle size={20} color={Colors.textSecondary} />
                         </TouchableOpacity>
                     )}
                 </View>
@@ -230,7 +202,7 @@ export default function CustomersScreen() {
                 contentContainerStyle={styles.listContent}
                 ListEmptyComponent={
                     <View style={styles.emptyState}>
-                        <Ionicons name="search-outline" size={48} color={Colors.textSecondary} />
+                        <Search size={48} color={Colors.textSecondary} />
                         <Text style={styles.emptyStateTitle}>No customers found</Text>
                         <Text style={styles.emptyStateText}>Try a different search term</Text>
                     </View>
@@ -241,14 +213,6 @@ export default function CustomersScreen() {
                 onClose={handleCloseForm}
                 onSubmit={handleAddCustomer}
                 editingCustomer={editingCustomer}
-            />
-            <CustomerDetailsModal
-                visible={isDetailsModalVisible}
-                customer={selectedCustomer}
-                onClose={() => setIsDetailsModalVisible(false)}
-                onJobSelect={handleJobSelect}
-                onEdit={handleEditCustomer}
-                onScheduleJob={handleScheduleJob}
             />
             <ScheduleJobModal
                 visible={isScheduleModalVisible}
@@ -263,7 +227,7 @@ export default function CustomersScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.background,
@@ -342,78 +306,59 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.border,
     },
-    cardHeader: {
+    cardContent: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 12,
     },
     avatarContainer: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 56,
+        height: 56,
+        borderRadius: 28,
         backgroundColor: Colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 12,
+        marginRight: 14,
     },
     avatarText: {
         color: '#FFFFFF',
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: 'bold',
     },
     infoContainer: {
         flex: 1,
     },
     name: {
-        fontSize: 16,
-        fontWeight: 'bold',
+        fontSize: 17,
+        fontWeight: '600',
         color: Colors.text,
+        marginBottom: 4,
     },
     address: {
         fontSize: 14,
         color: Colors.textSecondary,
+        marginBottom: 6,
     },
-    statusBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-    },
-    statusActive: {
-        backgroundColor: 'rgba(74, 222, 128, 0.1)',
-    },
-    statusIssue: {
-        backgroundColor: 'rgba(248, 113, 113, 0.1)',
-    },
-    statusPending: {
-        backgroundColor: 'rgba(250, 204, 21, 0.1)',
-    },
-    statusText: {
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    statusTextActive: {
-        color: Colors.success,
-    },
-    statusTextIssue: {
-        color: Colors.error,
-    },
-    statusTextPending: {
-        color: Colors.warning,
-    },
-    detailsContainer: {
-        flexDirection: 'row',
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-        paddingTop: 12,
-    },
-    detailItem: {
+    metaRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginRight: 16,
+        gap: 12,
     },
-    detailText: {
-        marginLeft: 6,
+    serviceTag: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: Colors.primary + '15',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 6,
+        gap: 4,
+    },
+    serviceTagText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: Colors.primary,
+    },
+    nextService: {
+        fontSize: 12,
         color: Colors.textSecondary,
-        fontSize: 14,
     },
 });

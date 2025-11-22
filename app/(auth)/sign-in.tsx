@@ -1,22 +1,32 @@
-import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { Colors as ColorsConstants } from '@/constants/Colors';
+import { ArrowLeft, AlertCircle, Eye, EyeOff } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
+  ActivityIndicator,
+  Dimensions,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
-  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  useColorScheme,
 } from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '@/context/AuthContext';
-import { Colors } from '@/constants/Colors';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const { width, height } = Dimensions.get('window');
 
 export default function SignInScreen() {
+  const colorScheme = useColorScheme();
+  const theme = colorScheme ?? 'light';
+  const Colors = ColorsConstants[theme];
+  const styles = useMemo(() => createStyles(Colors, theme), [Colors, theme]);
+
   const { signInWithEmail } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,7 +35,6 @@ export default function SignInScreen() {
   const [error, setError] = useState('');
 
   const handleEmailSignIn = async () => {
-    // Clear previous errors
     setError('');
 
     if (!email || !password) {
@@ -35,24 +44,16 @@ export default function SignInScreen() {
 
     setLoading(true);
     try {
-      console.log('Attempting sign in with email:', email);
       await signInWithEmail(email, password);
-      console.log('Sign in successful');
-      // Navigation will be handled by auth state change
     } catch (error: any) {
-      console.error('Sign in error:', error);
-
       let errorMessage = error.message || 'An error occurred';
-
-      // Provide more helpful error messages
       if (error.message?.includes('Email not confirmed')) {
-        errorMessage = 'Please verify your email address before signing in. Check your inbox for the verification link.';
+        errorMessage = 'Please verify your email address before signing in.';
       } else if (error.message?.includes('Invalid login credentials') || error.message?.includes('Invalid')) {
-        errorMessage = 'Invalid email or password. Please check your credentials and try again.';
+        errorMessage = 'Invalid email or password.';
       } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        errorMessage = 'Network error. Please check your internet connection and try again.';
+        errorMessage = 'Network error. Please check your connection.';
       }
-
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -60,150 +61,193 @@ export default function SignInScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
-          >
-            <Text style={styles.backButtonText}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to continue</Text>
-        </View>
+    <View style={styles.container}>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
 
-        {/* Email/Password Form */}
-        <View style={styles.formContainer}>
-          {/* Error Message */}
-          {error ? (
-            <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle" size={20} color="#dc2626" />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={[styles.input, error && styles.inputError]}
-              placeholder="you@example.com"
-              value={email}
-              onChangeText={(text) => {
-                setEmail(text);
-                if (error) setError('');
-              }}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              autoComplete="email"
-            />
+      {/* Blue Background Header */}
+      <View style={styles.blueBackground}>
+        <SafeAreaView edges={['top']} style={styles.headerSafeArea}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backButton}
+            >
+              <ArrowLeft size={28} color="#fff" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Welcome Back</Text>
+            <Text style={styles.headerSubtitle}>Sign in to continue</Text>
           </View>
+        </SafeAreaView>
+      </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordContainer}>
-              <TextInput
-                style={[styles.passwordInput, error && styles.inputError]}
-                placeholder="Enter your password"
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  if (error) setError('');
-                }}
-                secureTextEntry={!showPassword}
-                textContentType="password"
-                autoComplete="password"
-                returnKeyType="done"
-                onSubmitEditing={handleEmailSignIn}
-              />
-              <TouchableOpacity
-                style={styles.eyeIcon}
-                onPress={() => setShowPassword(!showPassword)}
-              >
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={22}
-                  color="#666"
+      {/* White Curved Form Container */}
+      <View style={styles.formSheetContainer}>
+        <View style={styles.curve} />
+
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.formContainer}>
+              {/* Error Message */}
+              {error ? (
+                <View style={styles.errorContainer}>
+                  <AlertCircle size={20} color={Colors.error} />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={[styles.input, error && styles.inputError]}
+                  placeholder="you@example.com"
+                  placeholderTextColor={Colors.textSecondary}
+                  value={email}
+                  onChangeText={(text) => {
+                    setEmail(text);
+                    if (error) setError('');
+                  }}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
                 />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={[styles.passwordInput, error && styles.inputError]}
+                    placeholder="Enter your password"
+                    placeholderTextColor={Colors.textSecondary}
+                    value={password}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      if (error) setError('');
+                    }}
+                    secureTextEntry={!showPassword}
+                    textContentType="password"
+                    autoComplete="password"
+                    returnKeyType="done"
+                    onSubmitEditing={handleEmailSignIn}
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeIcon}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={22} color={Colors.textSecondary} />
+                    ) : (
+                      <Eye size={22} color={Colors.textSecondary} />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <TouchableOpacity style={styles.forgotPassword}>
+                <Text style={styles.forgotPasswordText}>Forgot password?</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.signInButton, loading && styles.signInButtonDisabled]}
+                onPress={handleEmailSignIn}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.signInButtonText}>Sign In</Text>
+                )}
               </TouchableOpacity>
             </View>
-          </View>
 
-          <TouchableOpacity style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.signInButton, loading && styles.signInButtonDisabled]}
-            onPress={handleEmailSignIn}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.signInButtonText}>Sign In</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        {/* Sign Up Link */}
-        <View style={styles.signUpContainer}>
-          <Text style={styles.signUpText}>Don't have an account? </Text>
-          <TouchableOpacity onPress={() => router.push('/(auth)/sign-up')}>
-            <Text style={styles.signUpLink}>Sign Up</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            {/* Sign Up Link */}
+            <View style={styles.signUpContainer}>
+              <Text style={styles.signUpText}>Don't have an account? </Text>
+              <TouchableOpacity onPress={() => router.push('/(auth)/sign-up')}>
+                <Text style={styles.signUpLink}>Sign Up</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any, theme: 'light' | 'dark') => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.background,
   },
-  scrollContent: {
-    flexGrow: 1,
+  blueBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: height * 0.4,
+    backgroundColor: Colors.primary,
+  },
+  headerSafeArea: {
+    flex: 1,
+  },
+  headerContent: {
     paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 100,
-  },
-  header: {
-    marginBottom: 32,
+    paddingTop: 20,
   },
   backButton: {
     width: 40,
     height: 40,
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  backButtonText: {
-    fontSize: 28,
-    color: Colors.primary,
-  },
-  title: {
+  headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1a1a1a',
+    color: '#fff',
     marginBottom: 8,
   },
-  subtitle: {
+  headerSubtitle: {
     fontSize: 16,
-    color: '#666',
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  formSheetContainer: {
+    flex: 1,
+    marginTop: height * 0.3,
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+  },
+  curve: {
+    position: 'absolute',
+    top: -40,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 1000,
+    borderTopRightRadius: 1000,
+    transform: [{ scaleX: 1.5 }],
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 40,
+    paddingBottom: 40,
   },
   formContainer: {
-    gap: 16,
+    gap: 20,
   },
   inputContainer: {
     gap: 8,
@@ -211,16 +255,18 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1a1a1a',
+    color: Colors.text,
+    marginLeft: 4,
   },
   input: {
-    backgroundColor: '#f5f5f5',
+    backgroundColor: Colors.surface,
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 12,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.border,
+    color: Colors.text,
   },
   passwordContainer: {
     position: 'relative',
@@ -229,14 +275,15 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: Colors.surface,
     paddingVertical: 16,
     paddingHorizontal: 16,
     paddingRight: 50,
     borderRadius: 12,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.border,
+    color: Colors.text,
   },
   eyeIcon: {
     position: 'absolute',
@@ -254,11 +301,15 @@ const styles = StyleSheet.create({
   signInButton: {
     backgroundColor: Colors.primary,
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 24,
-    minHeight: 56,
+    marginTop: 10,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   signInButtonDisabled: {
     opacity: 0.7,
@@ -271,36 +322,36 @@ const styles = StyleSheet.create({
   signUpContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 24,
+    marginTop: 30,
   },
   signUpText: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.textSecondary,
   },
   signUpLink: {
     fontSize: 14,
     color: Colors.primary,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fee2e2',
+    backgroundColor: theme === 'dark' ? 'rgba(239, 68, 68, 0.1)' : '#fee2e2',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: theme === 'dark' ? 'rgba(239, 68, 68, 0.3)' : '#fecaca',
   },
   errorText: {
     flex: 1,
     fontSize: 14,
-    color: '#dc2626',
+    color: Colors.error,
     lineHeight: 20,
   },
   inputError: {
-    borderColor: '#dc2626',
+    borderColor: Colors.error,
     borderWidth: 1.5,
   },
 });

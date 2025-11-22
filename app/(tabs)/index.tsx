@@ -1,16 +1,21 @@
-import Colors from '@/constants/Colors';
+import { Colors as ColorsConstants } from '@/constants/Colors';
 import { CURRENT_USER, MOCK_WEATHER, WeatherForecast } from '@/constants/MockData';
 import { useJobs } from '@/context/JobsContext';
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { analyzeRouteForReschedule, RouteAnalysis } from '@/services/GeminiService';
 import { fetchWeatherForecast } from '@/services/WeatherService';
-import { Ionicons } from '@expo/vector-icons';
+import { Briefcase, CircleCheck, Clock, Sun, Cloud, CloudRain, CloudLightning, CloudSun, MapPin, Droplets, Leaf, Settings, AlertCircle, Calendar, X, ChevronRight, Hourglass, Map, FileText } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ScheduleScreen() {
+    const colorScheme = useColorScheme();
+    const theme = colorScheme ?? 'light';
+    const Colors = ColorsConstants[theme];
+    const styles = useMemo(() => createStyles(Colors), [Colors]);
+
     const router = useRouter();
     const { getJobsByDate, setNavigateToJobId, customers, getCustomerById } = useJobs();
     const [forecast, setForecast] = useState<WeatherForecast[]>([]);
@@ -204,11 +209,11 @@ export default function ScheduleScreen() {
 
     const getWeatherIcon = (condition: string) => {
         switch (condition) {
-            case 'Sunny': return 'sunny';
-            case 'Cloudy': return 'cloud';
-            case 'Rain': return 'rainy';
-            case 'Storm': return 'thunderstorm';
-            default: return 'partly-sunny';
+            case 'Sunny': return Sun;
+            case 'Cloudy': return Cloud;
+            case 'Rain': return CloudRain;
+            case 'Storm': return CloudLightning;
+            default: return CloudSun;
         }
     };
 
@@ -224,10 +229,10 @@ export default function ScheduleScreen() {
 
     const getServiceIcon = (serviceType: string) => {
         switch (serviceType) {
-            case 'Pool': return 'water';
-            case 'Lawn': return 'leaf';
-            case 'HVAC': return 'construct';
-            default: return 'briefcase';
+            case 'Pool': return Droplets;
+            case 'Lawn': return Leaf;
+            case 'HVAC': return Settings;
+            default: return Briefcase;
         }
     };
 
@@ -255,21 +260,21 @@ export default function ScheduleScreen() {
                 <View style={styles.statsContainer}>
                     <View style={styles.statCard}>
                         <View style={[styles.statIcon, { backgroundColor: Colors.primary + '20' }]}>
-                            <Ionicons name="briefcase" size={20} color={Colors.primary} />
+                            <Briefcase size={20} color={Colors.primary} />
                         </View>
                         <Text style={styles.statValue}>{stats.total}</Text>
                         <Text style={styles.statLabel}>Jobs</Text>
                     </View>
                     <View style={styles.statCard}>
                         <View style={[styles.statIcon, { backgroundColor: Colors.success + '20' }]}>
-                            <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
+                            <CircleCheck size={20} color={Colors.success} />
                         </View>
                         <Text style={styles.statValue}>{stats.completed}</Text>
                         <Text style={styles.statLabel}>Done</Text>
                     </View>
                     <View style={styles.statCard}>
                         <View style={[styles.statIcon, { backgroundColor: Colors.warning + '20' }]}>
-                            <Ionicons name="time" size={20} color={Colors.warning} />
+                            <Clock size={20} color={Colors.warning} />
                         </View>
                         <Text style={styles.statValue}>{stats.timeRemaining}</Text>
                         <Text style={styles.statLabel}>Remaining</Text>
@@ -285,11 +290,10 @@ export default function ScheduleScreen() {
                     <View style={styles.weatherSection}>
                         <View style={styles.currentWeather}>
                             <View style={styles.weatherMain}>
-                                <Ionicons
-                                    name={getWeatherIcon(currentWeather.condition)}
-                                    size={48}
-                                    color={getWeatherColor(currentWeather.condition)}
-                                />
+                                {React.createElement(getWeatherIcon(currentWeather.condition), {
+                                    size: 48,
+                                    color: getWeatherColor(currentWeather.condition)
+                                })}
                                 <View style={styles.weatherInfo}>
                                     <Text style={styles.temperature}>{currentWeather.temp}°</Text>
                                     <Text style={styles.condition}>{currentWeather.condition}</Text>
@@ -298,13 +302,13 @@ export default function ScheduleScreen() {
                             <View style={styles.weatherDetails}>
                                 {currentWeather.locationName && (
                                     <View style={styles.weatherDetail}>
-                                        <Ionicons name="location" size={14} color={Colors.textSecondary} />
+                                        <MapPin size={14} color={Colors.textSecondary} />
                                         <Text style={styles.weatherDetailText}>{currentWeather.locationName}</Text>
                                     </View>
                                 )}
                                 {currentWeather.precipitationChance > 0 && (
                                     <View style={styles.weatherDetail}>
-                                        <Ionicons name="water" size={14} color={Colors.info} />
+                                        <Droplets size={14} color={Colors.info} />
                                         <Text style={styles.weatherDetailText}>{currentWeather.precipitationChance}% rain</Text>
                                     </View>
                                 )}
@@ -316,11 +320,10 @@ export default function ScheduleScreen() {
                             {forecast.slice(1).map((day, index) => (
                                 <View key={index} style={styles.forecastDay}>
                                     <Text style={styles.forecastDayName}>{day.date}</Text>
-                                    <Ionicons
-                                        name={getWeatherIcon(day.condition)}
-                                        size={20}
-                                        color={getWeatherColor(day.condition)}
-                                    />
+                                    {React.createElement(getWeatherIcon(day.condition), {
+                                        size: 20,
+                                        color: getWeatherColor(day.condition)
+                                    })}
                                     <Text style={styles.forecastTemp}>{day.temp}°</Text>
                                 </View>
                             ))}
@@ -338,7 +341,7 @@ export default function ScheduleScreen() {
                     <View style={styles.rescheduleSection}>
                         <View style={styles.rescheduleHeader}>
                             <View style={styles.rescheduleIconContainer}>
-                                <Ionicons name="alert-circle" size={20} color={Colors.warning} />
+                                <AlertCircle size={20} color={Colors.warning} />
                             </View>
                             <View style={styles.rescheduleHeaderText}>
                                 <Text style={styles.rescheduleTitle}>Weather Alert</Text>
@@ -359,11 +362,10 @@ export default function ScheduleScreen() {
                                     ]}>
                                         <View style={styles.affectedJobInfo}>
                                             <View style={styles.affectedJobHeader}>
-                                                <Ionicons
-                                                    name={getServiceIcon(customer.serviceType) as any}
-                                                    size={16}
-                                                    color={recommendation.priority === 'high' ? Colors.error : Colors.warning}
-                                                />
+                                                {React.createElement(getServiceIcon(customer.serviceType), {
+                                                    size: 16,
+                                                    color: recommendation.priority === 'high' ? Colors.error : Colors.warning
+                                                })}
                                                 <Text style={styles.affectedJobName}>{customer.name}</Text>
                                                 <Text style={styles.affectedJobTime}>{job.time}</Text>
                                             </View>
@@ -374,14 +376,14 @@ export default function ScheduleScreen() {
                                                 style={styles.rescheduleButton}
                                                 onPress={() => handleReschedule(recommendation.jobId)}
                                             >
-                                                <Ionicons name="calendar" size={16} color="#fff" />
+                                                <Calendar size={16} color="#fff" />
                                                 <Text style={styles.rescheduleButtonText}>Reschedule</Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity
                                                 style={styles.dismissButton}
                                                 onPress={() => dismissRecommendation(recommendation.jobId)}
                                             >
-                                                <Ionicons name="close" size={18} color={Colors.textSecondary} />
+                                                <X size={18} color={Colors.textSecondary} />
                                             </TouchableOpacity>
                                         </View>
                                     </View>
@@ -415,25 +417,24 @@ export default function ScheduleScreen() {
                                     <>
                                         <View style={styles.nextJobHeader}>
                                             <View style={[styles.serviceIconContainer, { backgroundColor: Colors.primary + '20' }]}>
-                                                <Ionicons
-                                                    name={getServiceIcon(customer.serviceType)}
-                                                    size={24}
-                                                    color={Colors.primary}
-                                                />
+                                                {React.createElement(getServiceIcon(customer.serviceType), {
+                                                    size: 24,
+                                                    color: Colors.primary
+                                                })}
                                             </View>
                                             <View style={styles.nextJobInfo}>
                                                 <Text style={styles.nextJobCustomer}>{customer.name}</Text>
                                                 <Text style={styles.nextJobAddress}>{customer.address}</Text>
                                             </View>
-                                            <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
+                                            <ChevronRight size={20} color={Colors.textSecondary} />
                                         </View>
                                         <View style={styles.nextJobMeta}>
                                             <View style={styles.nextJobMetaItem}>
-                                                <Ionicons name="time-outline" size={14} color={Colors.textSecondary} />
+                                                <Clock size={14} color={Colors.textSecondary} />
                                                 <Text style={styles.nextJobMetaText}>{nextJob.time}</Text>
                                             </View>
                                             <View style={styles.nextJobMetaItem}>
-                                                <Ionicons name="hourglass-outline" size={14} color={Colors.textSecondary} />
+                                                <Hourglass size={14} color={Colors.textSecondary} />
                                                 <Text style={styles.nextJobMetaText}>{nextJob.predictedDuration}</Text>
                                             </View>
                                             <View style={[styles.serviceBadge, { backgroundColor: Colors.surfaceHighlight }]}>
@@ -447,8 +448,7 @@ export default function ScheduleScreen() {
                                                     ? styles.weatherAlertHigh
                                                     : styles.weatherAlertLow
                                             ]}>
-                                                <Ionicons
-                                                    name="alert-circle"
+                                                <AlertCircle
                                                     size={14}
                                                     color={nextJob.weatherImpact === 'High' ? Colors.error : Colors.warning}
                                                 />
@@ -478,7 +478,7 @@ export default function ScheduleScreen() {
 
                     {todaysJobs.length === 0 ? (
                         <View style={styles.emptyState}>
-                            <Ionicons name="calendar-outline" size={48} color={Colors.textSecondary} />
+                            <Calendar size={48} color={Colors.textSecondary} />
                             <Text style={styles.emptyStateTitle}>No jobs scheduled</Text>
                             <Text style={styles.emptyStateText}>Enjoy your day off!</Text>
                         </View>
@@ -527,11 +527,10 @@ export default function ScheduleScreen() {
                                                 styles.jobServiceBadge,
                                                 { backgroundColor: Colors.surfaceHighlight }
                                             ]}>
-                                                <Ionicons
-                                                    name={getServiceIcon(customer.serviceType)}
-                                                    size={12}
-                                                    color={isCompleted ? Colors.textSecondary : Colors.primary}
-                                                />
+                                                {React.createElement(getServiceIcon(customer.serviceType), {
+                                                    size: 12,
+                                                    color: isCompleted ? Colors.textSecondary : Colors.primary
+                                                })}
                                             </View>
                                         </View>
                                         <Text style={[
@@ -542,7 +541,7 @@ export default function ScheduleScreen() {
                                         </Text>
                                     </View>
                                     {isCompleted && (
-                                        <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
+                                        <CircleCheck size={20} color={Colors.success} />
                                     )}
                                 </TouchableOpacity>
                             );
@@ -563,7 +562,7 @@ export default function ScheduleScreen() {
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitle}>Reschedule Job</Text>
                             <TouchableOpacity onPress={() => setRescheduleModalVisible(false)}>
-                                <Ionicons name="close" size={24} color={Colors.textSecondary} />
+                                <X size={24} color={Colors.textSecondary} />
                             </TouchableOpacity>
                         </View>
 
@@ -642,14 +641,13 @@ export default function ScheduleScreen() {
                                 <>
                                     <View style={styles.jobDetailsHeader}>
                                         <View style={[styles.jobDetailsIconContainer, { backgroundColor: Colors.primary + '20' }]}>
-                                            <Ionicons
-                                                name={getServiceIcon(customer.serviceType)}
-                                                size={28}
-                                                color={Colors.primary}
-                                            />
+                                            {React.createElement(getServiceIcon(customer.serviceType), {
+                                                size: 28,
+                                                color: Colors.primary
+                                            })}
                                         </View>
                                         <TouchableOpacity onPress={() => setJobDetailsVisible(false)}>
-                                            <Ionicons name="close" size={24} color={Colors.textSecondary} />
+                                            <X size={24} color={Colors.textSecondary} />
                                         </TouchableOpacity>
                                     </View>
 
@@ -663,21 +661,19 @@ export default function ScheduleScreen() {
                                         job.status === 'In Progress' && { backgroundColor: Colors.warning + '20' },
                                         job.status === 'Scheduled' && { backgroundColor: Colors.primary + '20' }
                                     ]}>
-                                        <Ionicons
-                                            name={
-                                                job.status === 'Completed' ? 'checkmark-circle' :
-                                                job.status === 'In Progress' ? 'time' : 'calendar'
-                                            }
-                                            size={16}
-                                            color={
-                                                job.status === 'Completed' ? Colors.success :
-                                                job.status === 'In Progress' ? Colors.warning : Colors.primary
-                                            }
-                                        />
+                                        {job.status === 'Completed' ? (
+                                            <CircleCheck size={16} color={Colors.success} />
+                                        ) : job.status === 'In Progress' ? (
+                                            <Clock size={16} color={Colors.warning} />
+                                        ) : (
+                                            <Calendar size={16} color={Colors.primary} />
+                                        )}
                                         <Text style={[
                                             styles.jobDetailsStatusText,
-                                            { color: job.status === 'Completed' ? Colors.success :
-                                                job.status === 'In Progress' ? Colors.warning : Colors.primary }
+                                            {
+                                                color: job.status === 'Completed' ? Colors.success :
+                                                    job.status === 'In Progress' ? Colors.warning : Colors.primary
+                                            }
                                         ]}>
                                             {job.status}
                                         </Text>
@@ -686,21 +682,20 @@ export default function ScheduleScreen() {
                                     {/* Details List */}
                                     <View style={styles.jobDetailsList}>
                                         <View style={styles.jobDetailsItem}>
-                                            <Ionicons name="location-outline" size={20} color={Colors.textSecondary} />
+                                            <MapPin size={20} color={Colors.textSecondary} />
                                             <Text style={styles.jobDetailsItemText}>{customer.address}</Text>
                                         </View>
                                         <View style={styles.jobDetailsItem}>
-                                            <Ionicons name="time-outline" size={20} color={Colors.textSecondary} />
+                                            <Clock size={20} color={Colors.textSecondary} />
                                             <Text style={styles.jobDetailsItemText}>{job.time}</Text>
                                         </View>
                                         <View style={styles.jobDetailsItem}>
-                                            <Ionicons name="hourglass-outline" size={20} color={Colors.textSecondary} />
+                                            <Hourglass size={20} color={Colors.textSecondary} />
                                             <Text style={styles.jobDetailsItemText}>{job.predictedDuration} estimated</Text>
                                         </View>
                                         {job.weatherImpact !== 'None' && (
                                             <View style={styles.jobDetailsItem}>
-                                                <Ionicons
-                                                    name="alert-circle-outline"
+                                                <AlertCircle
                                                     size={20}
                                                     color={job.weatherImpact === 'High' ? Colors.error : Colors.warning}
                                                 />
@@ -714,7 +709,7 @@ export default function ScheduleScreen() {
                                         )}
                                         {customer.notes && (
                                             <View style={styles.jobDetailsItem}>
-                                                <Ionicons name="document-text-outline" size={20} color={Colors.textSecondary} />
+                                                <FileText size={20} color={Colors.textSecondary} />
                                                 <Text style={styles.jobDetailsItemText}>{customer.notes}</Text>
                                             </View>
                                         )}
@@ -726,7 +721,7 @@ export default function ScheduleScreen() {
                                             style={styles.viewOnMapButton}
                                             onPress={viewJobOnMap}
                                         >
-                                            <Ionicons name="map" size={20} color="#fff" />
+                                            <Map size={20} color="#fff" />
                                             <Text style={styles.viewOnMapText}>View on Map</Text>
                                         </TouchableOpacity>
                                         <TouchableOpacity
@@ -746,7 +741,7 @@ export default function ScheduleScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.background,

@@ -5,6 +5,7 @@ interface JobsContextType {
     jobs: Job[];
     updateJobStatus: (jobId: string, status: Job['status']) => void;
     getJobsByDate: (date: string) => Job[];
+    getJobsByCustomerId: (customerId: string) => Job[];
     setOptimizedRoute: (date: string, jobIds: string[]) => void;
     isRouteOptimized: (date: string) => boolean;
     clearOptimizedRoute: (date: string) => void;
@@ -77,6 +78,19 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         });
     };
 
+    const getJobsByCustomerId = (customerId: string) => {
+        return jobs.filter(job => job.customerId === customerId)
+            .sort((a, b) => {
+                // Sort by date first, then by time
+                if (a.date !== b.date) {
+                    return new Date(b.date).getTime() - new Date(a.date).getTime();
+                }
+                const timeA = new Date(`2000-01-01 ${a.time}`).getTime();
+                const timeB = new Date(`2000-01-01 ${b.time}`).getTime();
+                return timeB - timeA;
+            });
+    };
+
     const setOptimizedRoute = (date: string, jobIds: string[]) => {
         setOptimizedRoutes(prev => ({
             ...prev,
@@ -101,6 +115,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
             jobs,
             updateJobStatus,
             getJobsByDate,
+            getJobsByCustomerId,
             setOptimizedRoute,
             isRouteOptimized,
             clearOptimizedRoute,

@@ -1,6 +1,7 @@
-import Colors from '@/constants/Colors';
-import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import { Colors as ColorsConstants } from '@/constants/Colors';
+import { useAuth } from '@/context/AuthContext';
+import { ChevronRight, Building, Users, Settings, CreditCard, BarChart3, Download, Bell, MapPin, CloudLightning, HelpCircle, MessageCircle, ShieldCheck, FileText, LogOut } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
 import {
     Alert,
     Linking,
@@ -10,12 +11,12 @@ import {
     Text,
     TouchableOpacity,
     View,
+    useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '@/context/AuthContext';
 
 interface MenuItemProps {
-    icon: keyof typeof Ionicons.glyphMap;
+    Icon: React.ComponentType<{ size: number; color: string }>;
     label: string;
     onPress: () => void;
     showArrow?: boolean;
@@ -23,21 +24,26 @@ interface MenuItemProps {
     iconColor?: string;
 }
 
-function MenuItem({ icon, label, onPress, showArrow = true, rightElement, iconColor }: MenuItemProps) {
+function MenuItem({ Icon, label, onPress, showArrow = true, rightElement, iconColor, styles, Colors }: MenuItemProps & { styles: any, Colors: any }) {
     return (
         <TouchableOpacity style={styles.menuItem} onPress={onPress}>
             <View style={[styles.menuIconContainer, iconColor && { backgroundColor: iconColor + '20' }]}>
-                <Ionicons name={icon} size={20} color={iconColor || Colors.primary} />
+                <Icon size={20} color={iconColor || Colors.primary} />
             </View>
             <Text style={styles.menuLabel}>{label}</Text>
             {rightElement || (showArrow && (
-                <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
+                <ChevronRight size={20} color={Colors.textSecondary} />
             ))}
         </TouchableOpacity>
     );
 }
 
 export default function MoreScreen() {
+    const colorScheme = useColorScheme();
+    const theme = colorScheme ?? 'light';
+    const Colors = ColorsConstants[theme];
+    const styles = useMemo(() => createStyles(Colors), [Colors]);
+
     const { user, signOut } = useAuth();
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const [locationEnabled, setLocationEnabled] = useState(true);
@@ -131,7 +137,7 @@ export default function MoreScreen() {
                         </Text>
                         <Text style={styles.profileEmail}>{user?.email || ''}</Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
+                    <ChevronRight size={20} color={Colors.textSecondary} />
                 </TouchableOpacity>
 
                 {/* Business Section */}
@@ -139,28 +145,36 @@ export default function MoreScreen() {
                     <Text style={styles.sectionTitle}>Business</Text>
                     <View style={styles.menuCard}>
                         <MenuItem
-                            icon="business-outline"
+                            Icon={Building}
                             label="Business Settings"
                             onPress={handleBusinessPress}
                             iconColor={Colors.primary}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="people-outline"
+                            Icon={Users}
                             label="Team Members"
                             onPress={handleTeamPress}
                             iconColor={Colors.secondary}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="construct-outline"
+                            Icon={Settings}
                             label="Services"
                             onPress={handleServicesPress}
                             iconColor={Colors.accent}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="card-outline"
+                            Icon={CreditCard}
                             label="Billing & Subscription"
                             onPress={handleBillingPress}
                             iconColor={Colors.success}
+                            styles={styles}
+                            Colors={Colors}
                         />
                     </View>
                 </View>
@@ -170,16 +184,20 @@ export default function MoreScreen() {
                     <Text style={styles.sectionTitle}>Data & Analytics</Text>
                     <View style={styles.menuCard}>
                         <MenuItem
-                            icon="bar-chart-outline"
+                            Icon={BarChart3}
                             label="Reports"
                             onPress={handleReportsPress}
                             iconColor={Colors.info}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="download-outline"
+                            Icon={Download}
                             label="Export Data"
                             onPress={handleExportPress}
                             iconColor={Colors.warning}
+                            styles={styles}
+                            Colors={Colors}
                         />
                     </View>
                 </View>
@@ -189,11 +207,13 @@ export default function MoreScreen() {
                     <Text style={styles.sectionTitle}>Preferences</Text>
                     <View style={styles.menuCard}>
                         <MenuItem
-                            icon="notifications-outline"
+                            Icon={Bell}
                             label="Push Notifications"
                             onPress={() => setNotificationsEnabled(!notificationsEnabled)}
                             showArrow={false}
                             iconColor={Colors.error}
+                            styles={styles}
+                            Colors={Colors}
                             rightElement={
                                 <Switch
                                     value={notificationsEnabled}
@@ -204,11 +224,13 @@ export default function MoreScreen() {
                             }
                         />
                         <MenuItem
-                            icon="location-outline"
+                            Icon={MapPin}
                             label="Location Services"
                             onPress={() => setLocationEnabled(!locationEnabled)}
                             showArrow={false}
                             iconColor={Colors.accent}
+                            styles={styles}
+                            Colors={Colors}
                             rightElement={
                                 <Switch
                                     value={locationEnabled}
@@ -219,11 +241,13 @@ export default function MoreScreen() {
                             }
                         />
                         <MenuItem
-                            icon="thunderstorm-outline"
+                            Icon={CloudLightning}
                             label="Weather Alerts"
                             onPress={() => setWeatherAlertsEnabled(!weatherAlertsEnabled)}
                             showArrow={false}
                             iconColor={Colors.warning}
+                            styles={styles}
+                            Colors={Colors}
                             rightElement={
                                 <Switch
                                     value={weatherAlertsEnabled}
@@ -241,35 +265,43 @@ export default function MoreScreen() {
                     <Text style={styles.sectionTitle}>Support</Text>
                     <View style={styles.menuCard}>
                         <MenuItem
-                            icon="help-circle-outline"
+                            Icon={HelpCircle}
                             label="Help Center"
                             onPress={handleHelpPress}
                             iconColor={Colors.info}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="chatbubble-outline"
+                            Icon={MessageCircle}
                             label="Send Feedback"
                             onPress={handleFeedbackPress}
                             iconColor={Colors.success}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="shield-checkmark-outline"
+                            Icon={ShieldCheck}
                             label="Privacy Policy"
                             onPress={handlePrivacyPress}
                             iconColor={Colors.textSecondary}
+                            styles={styles}
+                            Colors={Colors}
                         />
                         <MenuItem
-                            icon="document-text-outline"
+                            Icon={FileText}
                             label="Terms of Service"
                             onPress={handleTermsPress}
                             iconColor={Colors.textSecondary}
+                            styles={styles}
+                            Colors={Colors}
                         />
                     </View>
                 </View>
 
                 {/* Logout Button */}
                 <TouchableOpacity style={styles.logoutButton} onPress={handleLogoutPress}>
-                    <Ionicons name="log-out-outline" size={20} color={Colors.error} />
+                    <LogOut size={20} color={Colors.error} />
                     <Text style={styles.logoutText}>Log Out</Text>
                 </TouchableOpacity>
 
@@ -283,7 +315,7 @@ export default function MoreScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.background,

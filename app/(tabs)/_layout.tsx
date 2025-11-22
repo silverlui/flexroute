@@ -1,55 +1,58 @@
 import { HapticTab } from '@/components/haptic-tab';
-import Colors from '@/constants/Colors';
-import { Ionicons } from '@expo/vector-icons';
+import { Colors } from '@/constants/Colors';
+import { Home, Users, Map, MoreHorizontal } from 'lucide-react-native';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 export default function TabLayout() {
+  const colorScheme = useColorScheme();
+  const theme = colorScheme ?? 'light';
+
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors.primary,
+        tabBarActiveTintColor: Colors[theme].primary,
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarStyle: Platform.select({
           ios: {
             // Use a transparent background on iOS to show the blur effect
             position: 'absolute',
-            backgroundColor: Colors.surface,
-            borderTopColor: Colors.border,
+            backgroundColor: Colors[theme].surface,
+            borderTopColor: Colors[theme].border,
           },
           default: {
-            backgroundColor: Colors.surface,
-            borderTopColor: Colors.border,
+            backgroundColor: Colors[theme].surface,
+            borderTopColor: Colors[theme].border,
           },
         }),
       }}>
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Schedule',
-          tabBarIcon: ({ color }) => <Ionicons name="calendar-outline" size={24} color={color} />,
+          title: 'Home',
+          tabBarIcon: ({ color }) => <Home size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="customers"
         options={{
           title: 'Customers',
-          tabBarIcon: ({ color }) => <Ionicons name="people-outline" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Users size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="map"
         options={{
           title: 'Map',
-          tabBarIcon: ({ color }) => <Ionicons name="map-outline" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Map size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="more"
         options={{
           title: 'More',
-          tabBarIcon: ({ color }) => <Ionicons name="ellipsis-horizontal" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MoreHorizontal size={24} color={color} />,
         }}
       />
       <Tabs.Screen

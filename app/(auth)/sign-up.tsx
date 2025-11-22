@@ -1,22 +1,33 @@
-import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { ArrowLeft, AlertCircle, Eye, EyeOff } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useState, useMemo } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
+  ActivityIndicator,
+  Alert,
+  Dimensions,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
-  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  useColorScheme,
 } from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '@/context/AuthContext';
-import { Colors } from '@/constants/Colors';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Colors as ColorsConstants } from '@/constants/Colors';
+
+const { width, height } = Dimensions.get('window');
 
 export default function SignUpScreen() {
+  const colorScheme = useColorScheme();
+  const theme = colorScheme ?? 'light';
+  const Colors = ColorsConstants[theme];
+  const styles = useMemo(() => createStyles(Colors, theme), [Colors, theme]);
+
   const { signUpWithEmail } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -29,7 +40,6 @@ export default function SignUpScreen() {
   const [error, setError] = useState('');
 
   const handleEmailSignUp = async () => {
-    // Clear previous errors
     setError('');
 
     if (!firstName || !lastName || !email || !password) {
@@ -55,21 +65,17 @@ export default function SignUpScreen() {
       });
 
       if (result.needsEmailConfirmation) {
-        // Email verification required
         Alert.alert(
           'Check Your Email',
           'We sent you a verification email. Please check your inbox and click the link to verify your account.',
           [{ text: 'OK', onPress: () => router.replace('/(auth)/sign-in') }]
         );
       } else {
-        // User is automatically signed in, AuthContext will handle redirect
-        // Optionally show success message or go to profile setup
         router.replace('/(auth)/profile-setup');
       }
     } catch (error: any) {
       let errorMessage = error.message || 'An error occurred during sign up';
 
-      // Provide more helpful error messages
       if (error.message?.includes('already registered') || error.message?.includes('already exists')) {
         errorMessage = 'This email is already registered. Please sign in instead.';
       } else if (error.message?.includes('invalid email')) {
@@ -85,207 +91,253 @@ export default function SignUpScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
+    <View style={styles.container}>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+
+      {/* Blue Background Header */}
+      <View style={styles.blueBackground}>
+        <SafeAreaView edges={['top']} style={styles.headerSafeArea}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backButton}
+            >
+              <ArrowLeft size={28} color="#fff" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Create Account</Text>
+            <Text style={styles.headerSubtitle}>Sign up to get started</Text>
+          </View>
+        </SafeAreaView>
+      </View>
+
+      {/* White Curved Form Container */}
+      <View style={styles.formSheetContainer}>
+        <View style={styles.curve} />
+
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.backButtonText}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Sign up to get started</Text>
-        </View>
+            <View style={styles.formContainer}>
+              {/* Error Message */}
+              {error ? (
+                <View style={styles.errorContainer}>
+                  <AlertCircle size={20} color={Colors.error} />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
 
-        {/* Sign Up Form */}
-        <View style={styles.formContainer}>
-          {/* Error Message */}
-          {error ? (
-            <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle" size={20} color="#dc2626" />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
+              <View style={styles.nameRow}>
+                <View style={[styles.inputContainer, { flex: 1 }]}>
+                  <Text style={styles.label}>First Name</Text>
+                  <TextInput
+                    style={[styles.input, error && styles.inputError]}
+                    placeholder="John"
+                    placeholderTextColor={Colors.textSecondary}
+                    value={firstName}
+                    onChangeText={(text) => {
+                      setFirstName(text);
+                      if (error) setError('');
+                    }}
+                    textContentType="givenName"
+                    autoComplete="name-given"
+                  />
+                </View>
 
-          <View style={styles.nameRow}>
-            <View style={[styles.inputContainer, { flex: 1 }]}>
-              <Text style={styles.label}>First Name</Text>
-              <TextInput
-                style={[styles.input, error && styles.inputError]}
-                placeholder="John"
-                value={firstName}
-                onChangeText={(text) => {
-                  setFirstName(text);
-                  if (error) setError('');
-                }}
-                textContentType="givenName"
-                autoComplete="name-given"
-              />
-            </View>
+                <View style={[styles.inputContainer, { flex: 1 }]}>
+                  <Text style={styles.label}>Last Name</Text>
+                  <TextInput
+                    style={[styles.input, error && styles.inputError]}
+                    placeholder="Doe"
+                    placeholderTextColor={Colors.textSecondary}
+                    value={lastName}
+                    onChangeText={(text) => {
+                      setLastName(text);
+                      if (error) setError('');
+                    }}
+                    textContentType="familyName"
+                    autoComplete="name-family"
+                  />
+                </View>
+              </View>
 
-            <View style={[styles.inputContainer, { flex: 1 }]}>
-              <Text style={styles.label}>Last Name</Text>
-              <TextInput
-                style={[styles.input, error && styles.inputError]}
-                placeholder="Doe"
-                value={lastName}
-                onChangeText={(text) => {
-                  setLastName(text);
-                  if (error) setError('');
-                }}
-                textContentType="familyName"
-                autoComplete="name-family"
-              />
-            </View>
-          </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={[styles.input, error && styles.inputError]}
-              placeholder="you@example.com"
-              value={email}
-              onChangeText={(text) => {
-                setEmail(text);
-                if (error) setError('');
-              }}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              autoComplete="email"
-            />
-          </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordContainer}>
-              <TextInput
-                style={[styles.passwordInput, error && styles.inputError]}
-                placeholder="At least 6 characters"
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  if (error) setError('');
-                }}
-                secureTextEntry={!showPassword}
-                textContentType="newPassword"
-                autoComplete="password-new"
-              />
-              <TouchableOpacity
-                style={styles.eyeIcon}
-                onPress={() => setShowPassword(!showPassword)}
-              >
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={22}
-                  color="#666"
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={[styles.input, error && styles.inputError]}
+                  placeholder="you@example.com"
+                  placeholderTextColor="#999"
+                  value={email}
+                  onChangeText={(text) => {
+                    setEmail(text);
+                    if (error) setError('');
+                  }}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
                 />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={[styles.passwordInput, error && styles.inputError]}
+                    placeholder="At least 6 characters"
+                    placeholderTextColor={Colors.textSecondary}
+                    value={password}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      if (error) setError('');
+                    }}
+                    secureTextEntry={!showPassword}
+                    textContentType="newPassword"
+                    autoComplete="password-new"
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeIcon}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={22} color={Colors.textSecondary} />
+                    ) : (
+                      <Eye size={22} color={Colors.textSecondary} />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Confirm Password</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={[styles.passwordInput, error && styles.inputError]}
+                    placeholder="Re-enter your password"
+                    placeholderTextColor={Colors.textSecondary}
+                    value={confirmPassword}
+                    onChangeText={(text) => {
+                      setConfirmPassword(text);
+                      if (error) setError('');
+                    }}
+                    secureTextEntry={!showConfirmPassword}
+                    textContentType="newPassword"
+                    autoComplete="password-new"
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeIcon}
+                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff size={22} color={Colors.textSecondary} />
+                    ) : (
+                      <Eye size={22} color={Colors.textSecondary} />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.signUpButton, loading && styles.signUpButtonDisabled]}
+                onPress={handleEmailSignUp}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.signUpButtonText}>Create Account</Text>
+                )}
+              </TouchableOpacity>
+
+              <Text style={styles.termsText}>
+                By signing up, you agree to our{' '}
+                <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
+                <Text style={styles.termsLink}>Privacy Policy</Text>
+              </Text>
+            </View>
+
+            {/* Sign In Link */}
+            <View style={styles.signInContainer}>
+              <Text style={styles.signInText}>Already have an account? </Text>
+              <TouchableOpacity onPress={() => router.push('/(auth)/sign-in')}>
+                <Text style={styles.signInLink}>Sign In</Text>
               </TouchableOpacity>
             </View>
-          </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Confirm Password</Text>
-            <View style={styles.passwordContainer}>
-              <TextInput
-                style={[styles.passwordInput, error && styles.inputError]}
-                placeholder="Re-enter your password"
-                value={confirmPassword}
-                onChangeText={(text) => {
-                  setConfirmPassword(text);
-                  if (error) setError('');
-                }}
-                secureTextEntry={!showConfirmPassword}
-                textContentType="newPassword"
-                autoComplete="password-new"
-              />
-              <TouchableOpacity
-                style={styles.eyeIcon}
-                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                <Ionicons
-                  name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={22}
-                  color="#666"
-                />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.signUpButton, loading && styles.signUpButtonDisabled]}
-            onPress={handleEmailSignUp}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.signUpButtonText}>Create Account</Text>
-            )}
-          </TouchableOpacity>
-
-          <Text style={styles.termsText}>
-            By signing up, you agree to our{' '}
-            <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
-            <Text style={styles.termsLink}>Privacy Policy</Text>
-          </Text>
-        </View>
-
-        {/* Sign In Link */}
-        <View style={styles.signInContainer}>
-          <Text style={styles.signInText}>Already have an account? </Text>
-          <TouchableOpacity onPress={() => router.push('/(auth)/sign-in')}>
-            <Text style={styles.signInLink}>Sign In</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any, theme: string) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.background,
   },
-  scrollContent: {
-    flexGrow: 1,
+  blueBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: height * 0.4,
+    backgroundColor: Colors.primary,
+  },
+  headerSafeArea: {
+    flex: 1,
+  },
+  headerContent: {
     paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 100,
-  },
-  header: {
-    marginBottom: 32,
+    paddingTop: 20,
   },
   backButton: {
     width: 40,
     height: 40,
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  backButtonText: {
-    fontSize: 28,
-    color: Colors.primary,
-  },
-  title: {
+  headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1a1a1a',
+    color: '#fff',
     marginBottom: 8,
   },
-  subtitle: {
+  headerSubtitle: {
     fontSize: 16,
-    color: '#666',
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  formSheetContainer: {
+    flex: 1,
+    marginTop: height * 0.3,
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+  },
+  curve: {
+    position: 'absolute',
+    top: -40,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 1000,
+    borderTopRightRadius: 1000,
+    transform: [{ scaleX: 1.5 }],
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 40,
+    paddingBottom: 40,
   },
   formContainer: {
     gap: 16,
@@ -300,16 +352,18 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1a1a1a',
+    color: Colors.text,
+    marginLeft: 4,
   },
   input: {
-    backgroundColor: '#f5f5f5',
+    backgroundColor: Colors.surface,
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 12,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.border,
+    color: Colors.text,
   },
   passwordContainer: {
     position: 'relative',
@@ -318,14 +372,15 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: Colors.surface,
     paddingVertical: 16,
     paddingHorizontal: 16,
     paddingRight: 50,
     borderRadius: 12,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: Colors.border,
+    color: Colors.text,
   },
   eyeIcon: {
     position: 'absolute',
@@ -335,11 +390,15 @@ const styles = StyleSheet.create({
   signUpButton: {
     backgroundColor: Colors.primary,
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 24,
-    minHeight: 56,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
   signUpButtonDisabled: {
     opacity: 0.7,
@@ -351,7 +410,7 @@ const styles = StyleSheet.create({
   },
   termsText: {
     fontSize: 12,
-    color: '#666',
+    color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: 8,
   },
@@ -366,32 +425,32 @@ const styles = StyleSheet.create({
   },
   signInText: {
     fontSize: 14,
-    color: '#666',
+    color: Colors.textSecondary,
   },
   signInLink: {
     fontSize: 14,
     color: Colors.primary,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fee2e2',
+    backgroundColor: theme === 'dark' ? 'rgba(239, 68, 68, 0.1)' : '#fee2e2',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: Colors.error,
   },
   errorText: {
     flex: 1,
     fontSize: 14,
-    color: '#dc2626',
+    color: Colors.error,
     lineHeight: 20,
   },
   inputError: {
-    borderColor: '#dc2626',
+    borderColor: Colors.error,
     borderWidth: 1.5,
   },
 });

@@ -1,10 +1,10 @@
-import Colors from '@/constants/Colors';
+import { Colors as ColorsConstants } from '@/constants/Colors';
 import { Job, MOCK_JOBS } from '@/constants/MockData';
 import { useJobs } from '@/context/JobsContext';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { Ionicons } from '@expo/vector-icons';
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Briefcase, Navigation, Calendar, X, Clock, Hourglass, PlayCircle, CircleStop, SkipForward, Check, Droplets, Leaf, Settings } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, LayoutAnimation, Linking, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View } from 'react-native';
+import { Alert, LayoutAnimation, Linking, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View, useColorScheme } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import MapViewDirections from 'react-native-maps-directions';
@@ -16,6 +16,11 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 export default function MapScreen() {
+    const colorScheme = useColorScheme();
+    const theme = colorScheme ?? 'light';
+    const Colors = ColorsConstants[theme];
+    const styles = useMemo(() => createStyles(Colors), [Colors]);
+
     const { location } = useUserLocation();
     const { jobs, updateJobStatus, getJobsByDate, setOptimizedRoute, isRouteOptimized, navigateToJobId, setNavigateToJobId, getCustomerById } = useJobs();
     const mapRef = useRef<MapView>(null);
@@ -438,10 +443,10 @@ export default function MapScreen() {
 
     const getServiceIcon = (serviceType: string) => {
         switch (serviceType) {
-            case 'Pool': return 'water';
-            case 'Lawn': return 'leaf';
-            case 'HVAC': return 'construct';
-            default: return 'briefcase';
+            case 'Pool': return Droplets;
+            case 'Lawn': return Leaf;
+            case 'HVAC': return Settings;
+            default: return Briefcase;
         }
     };
 
@@ -459,13 +464,10 @@ export default function MapScreen() {
                     if (!customer) return null;
 
                     let pinColor = Colors.primary;
-                    let iconName: keyof typeof Ionicons.glyphMap = 'ellipse';
                     if (job.status === 'Completed') {
                         pinColor = Colors.success;
-                        iconName = 'checkmark';
                     } else if (job.status === 'In Progress') {
                         pinColor = Colors.warning;
-                        iconName = 'play';
                     }
 
                     const isSelected = selectedJobId === job.id;
@@ -484,7 +486,7 @@ export default function MapScreen() {
                                 ]}>
                                     <View style={styles.markerInner}>
                                         {job.status === 'Completed' ? (
-                                            <Ionicons name="checkmark" size={14} color={pinColor} />
+                                            <Check size={14} color={pinColor} />
                                         ) : (
                                             <Text style={[styles.markerNumber, { color: pinColor }]}>{index + 1}</Text>
                                         )}
@@ -529,11 +531,11 @@ export default function MapScreen() {
                             <Text style={styles.monthText}>
                                 {currentMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                             </Text>
-                            <Ionicons
-                                name={isMonthExpanded ? "chevron-up" : "chevron-down"}
-                                size={18}
-                                color={Colors.primary}
-                            />
+                            {isMonthExpanded ? (
+                                <ChevronUp size={18} color={Colors.primary} />
+                            ) : (
+                                <ChevronDown size={18} color={Colors.primary} />
+                            )}
                         </TouchableOpacity>
                         {selectedDate !== todayString && (
                             <TouchableOpacity onPress={goToToday} style={styles.todayButton}>
@@ -546,13 +548,13 @@ export default function MapScreen() {
                         <View style={styles.monthContainer}>
                             <View style={styles.monthNav}>
                                 <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.navButton}>
-                                    <Ionicons name="chevron-back" size={20} color={Colors.primary} />
+                                    <ChevronLeft size={20} color={Colors.primary} />
                                 </TouchableOpacity>
                                 <Text style={styles.monthNavTitle}>
                                     {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                 </Text>
                                 <TouchableOpacity onPress={() => changeMonth(1)} style={styles.navButton}>
-                                    <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
+                                    <ChevronRight size={20} color={Colors.primary} />
                                 </TouchableOpacity>
                             </View>
                             <View style={styles.monthGrid}>
@@ -624,7 +626,7 @@ export default function MapScreen() {
                 {displayJobs.length > 0 && !selectedJobId && (
                     <View style={styles.topActionRow}>
                         <View style={styles.jobCountBadge}>
-                            <Ionicons name="briefcase" size={14} color={Colors.primary} />
+                            <Briefcase size={14} color={Colors.primary} />
                             <Text style={styles.jobCountText}>
                                 {displayJobs.length} job{displayJobs.length !== 1 ? 's' : ''}
                             </Text>
@@ -637,8 +639,7 @@ export default function MapScreen() {
                                 ]}
                                 onPress={optimizeRoute}
                             >
-                                <Ionicons
-                                    name="navigate"
+                                <Navigation
                                     size={14}
                                     color={isRouteOptimized(selectedDate) ? Colors.success : Colors.primary}
                                 />
@@ -658,7 +659,7 @@ export default function MapScreen() {
             {displayJobs.length === 0 && !selectedJobId && (
                 <View style={styles.emptyState}>
                     <View style={styles.emptyStateCard}>
-                        <Ionicons name="calendar-outline" size={32} color={Colors.textSecondary} />
+                        <Calendar size={32} color={Colors.textSecondary} />
                         <Text style={styles.emptyStateTitle}>No jobs scheduled</Text>
                         <Text style={styles.emptyStateText}>{formattedSelectedDate}</Text>
                     </View>
@@ -680,71 +681,71 @@ export default function MapScreen() {
                                 return (
                                     <>
                                         <View style={styles.jobHeader}>
-                                        <View style={styles.jobHeaderLeft}>
-                                            <View style={[styles.jobIndexBadge, { backgroundColor: Colors.primary }]}>
-                                                <Text style={styles.jobIndexText}>{jobIndex}</Text>
-                                            </View>
-                                            <View style={styles.jobInfo}>
-                                                <Text style={styles.jobTitle}>{customer.name}</Text>
-                                                <Text style={styles.jobSubtitle}>{customer.address}</Text>
-                                            </View>
-                                        </View>
-                                        <TouchableOpacity onPress={handleCloseJob} style={styles.closeButton}>
-                                            <Ionicons name="close" size={24} color={Colors.textSecondary} />
-                                        </TouchableOpacity>
-                                    </View>
-
-                                    <View style={styles.jobMeta}>
-                                        <View style={styles.jobMetaItem}>
-                                            <Ionicons name={getServiceIcon(customer.serviceType)} size={16} color={Colors.primary} />
-                                            <Text style={styles.jobMetaText}>{customer.serviceType}</Text>
-                                        </View>
-                                        <View style={styles.jobMetaItem}>
-                                            <Ionicons name="time-outline" size={16} color={Colors.textSecondary} />
-                                            <Text style={styles.jobMetaText}>{job.time}</Text>
-                                        </View>
-                                        <View style={styles.jobMetaItem}>
-                                            <Ionicons name="hourglass-outline" size={16} color={Colors.textSecondary} />
-                                            <Text style={styles.jobMetaText}>{job.predictedDuration}</Text>
-                                        </View>
-                                    </View>
-
-                                    <View style={styles.actionRow}>
-                                        <View style={styles.timerContainer}>
-                                            <Text style={styles.timerText}>{formatTime(elapsedTime)}</Text>
-                                            {job.status === 'In Progress' && (
-                                                <View style={styles.timerActive}>
-                                                    <View style={styles.timerDot} />
+                                            <View style={styles.jobHeaderLeft}>
+                                                <View style={[styles.jobIndexBadge, { backgroundColor: Colors.primary }]}>
+                                                    <Text style={styles.jobIndexText}>{jobIndex}</Text>
                                                 </View>
-                                            )}
-                                        </View>
-
-                                        <TouchableOpacity style={styles.directionsButton} onPress={openDirections}>
-                                            <Ionicons name="navigate" size={22} color="#fff" />
-                                        </TouchableOpacity>
-                                    </View>
-
-                                    {job.status === 'Completed' ? (
-                                        <View style={styles.completedBanner}>
-                                            <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
-                                            <Text style={styles.completedBannerText}>Job Completed</Text>
-                                        </View>
-                                    ) : job.status === 'In Progress' ? (
-                                        <View style={styles.buttonRow}>
-                                            <TouchableOpacity style={styles.skipButton} onPress={skipJob}>
-                                                <Ionicons name="play-skip-forward" size={18} color={Colors.textSecondary} />
-                                                <Text style={styles.skipButtonText}>Skip</Text>
-                                            </TouchableOpacity>
-                                            <TouchableOpacity style={styles.endJobButton} onPress={endJob}>
-                                                <Ionicons name="stop-circle" size={20} color="#fff" />
-                                                <Text style={styles.endJobButtonText}>End Job</Text>
+                                                <View style={styles.jobInfo}>
+                                                    <Text style={styles.jobTitle}>{customer.name}</Text>
+                                                    <Text style={styles.jobSubtitle}>{customer.address}</Text>
+                                                </View>
+                                            </View>
+                                            <TouchableOpacity onPress={handleCloseJob} style={styles.closeButton}>
+                                                <X size={24} color={Colors.textSecondary} />
                                             </TouchableOpacity>
                                         </View>
-                                    ) : (
-                                        <TouchableOpacity style={styles.startJobButton} onPress={startJob}>
-                                            <Ionicons name="play-circle" size={20} color="#fff" />
-                                            <Text style={styles.startJobButtonText}>Start Job</Text>
-                                        </TouchableOpacity>
+
+                                        <View style={styles.jobMeta}>
+                                            <View style={styles.jobMetaItem}>
+                                                {React.createElement(getServiceIcon(customer.serviceType), { size: 16, color: Colors.primary })}
+                                                <Text style={styles.jobMetaText}>{customer.serviceType}</Text>
+                                            </View>
+                                            <View style={styles.jobMetaItem}>
+                                                <Clock size={16} color={Colors.textSecondary} />
+                                                <Text style={styles.jobMetaText}>{job.time}</Text>
+                                            </View>
+                                            <View style={styles.jobMetaItem}>
+                                                <Hourglass size={16} color={Colors.textSecondary} />
+                                                <Text style={styles.jobMetaText}>{job.predictedDuration}</Text>
+                                            </View>
+                                        </View>
+
+                                        <View style={styles.actionRow}>
+                                            <View style={styles.timerContainer}>
+                                                <Text style={styles.timerText}>{formatTime(elapsedTime)}</Text>
+                                                {job.status === 'In Progress' && (
+                                                    <View style={styles.timerActive}>
+                                                        <View style={styles.timerDot} />
+                                                    </View>
+                                                )}
+                                            </View>
+
+                                            <TouchableOpacity style={styles.directionsButton} onPress={openDirections}>
+                                                <Navigation size={22} color="#fff" />
+                                            </TouchableOpacity>
+                                        </View>
+
+                                        {job.status === 'Completed' ? (
+                                            <View style={styles.completedBanner}>
+                                                <Check size={20} color={Colors.success} />
+                                                <Text style={styles.completedBannerText}>Job Completed</Text>
+                                            </View>
+                                        ) : job.status === 'In Progress' ? (
+                                            <View style={styles.buttonRow}>
+                                                <TouchableOpacity style={styles.skipButton} onPress={skipJob}>
+                                                    <SkipForward size={18} color={Colors.textSecondary} />
+                                                    <Text style={styles.skipButtonText}>Skip</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity style={styles.endJobButton} onPress={endJob}>
+                                                    <CircleStop size={20} color="#fff" />
+                                                    <Text style={styles.endJobButtonText}>End Job</Text>
+                                                </TouchableOpacity>
+                                            </View>
+                                        ) : (
+                                            <TouchableOpacity style={styles.startJobButton} onPress={startJob}>
+                                                <PlayCircle size={20} color="#fff" />
+                                                <Text style={styles.startJobButtonText}>Start Job</Text>
+                                            </TouchableOpacity>
                                         )}
                                     </>
                                 );
@@ -757,7 +758,7 @@ export default function MapScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.background,
