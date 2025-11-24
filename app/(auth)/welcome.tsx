@@ -2,8 +2,10 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Dimensions,
   Image,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -16,6 +18,10 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import { Colors as ColorsConstants } from '@/constants/Colors';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
+import { useAuth } from '@/context/AuthContext';
+import { Mail } from 'lucide-react-native';
 
 const { width, height } = Dimensions.get('window');
 
@@ -48,9 +54,23 @@ export default function WelcomeScreen() {
   const Colors = ColorsConstants[theme];
   const styles = useMemo(() => createStyles(Colors, theme), [Colors, theme]);
 
+  const { signInWithGoogle, signInWithApple } = useAuth();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlayPaused, setIsAutoPlayPaused] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isAppleAuthAvailable, setIsAppleAuthAvailable] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // Check if Apple Authentication is available
+  useEffect(() => {
+    const checkAppleAuth = async () => {
+      if (Platform.OS === 'ios') {
+        const isAvailable = await AppleAuthentication.isAvailableAsync();
+        setIsAppleAuthAvailable(isAvailable);
+      }
+    };
+    checkAppleAuth();
+  }, []);
 
   useEffect(() => {
     if (isAutoPlayPaused) return;
@@ -79,6 +99,29 @@ export default function WelcomeScreen() {
     // Resume auto-play after a delay
     setTimeout(() => setIsAutoPlayPaused(false), 5000);
   }, [isTransitioning]);
+
+  const handleGoogleSignUp = async () => {
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (error: any) {
+      if (error.message !== 'Sign in was canceled') {
+        Alert.alert('Error', error.message || 'Failed to sign up with Google');
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleAppleSignUp = async () => {
+    try {
+      await signInWithApple();
+    } catch (error: any) {
+      if (error.message !== 'Sign in was canceled') {
+        Alert.alert('Error', error.message || 'Failed to sign up with Apple');
+      }
+    }
+  };
 
   const swipeGesture = Gesture.Pan()
     .onEnd((e) => {
@@ -151,20 +194,55 @@ export default function WelcomeScreen() {
                 ))}
               </View>
 
-              {/* Static Buttons */}
+              {/* Authentication Buttons */}
               <View style={styles.buttonContainer}>
+                {/* Apple Sign In - First (iOS only, per Apple guidelines) */}
+                {isAppleAuthAvailable && (
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                    buttonStyle={
+                      theme === 'dark'
+                        ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                        : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                    }
+                    cornerRadius={8}
+                    style={styles.appleButton}
+                    onPress={handleAppleSignUp}
+                  />
+                )}
+
+                {/* Google Sign In - Second */}
+                <GoogleSignInButton
+                  onPress={handleGoogleSignUp}
+                  loading={googleLoading}
+                  text="signin"
+                  theme={theme}
+                />
+
+                {/* Email Sign In - Third */}
                 <TouchableOpacity
-                  style={styles.primaryButton}
+                  style={styles.emailButton}
                   onPress={() => router.push('/(auth)/sign-up')}
                 >
-                  <Text style={styles.primaryButtonText}>Get Started</Text>
+                  <Mail size={20} color={Colors.text} style={styles.emailIcon} />
+                  <Text style={styles.emailButtonText}>Sign in with Email</Text>
                 </TouchableOpacity>
 
+                {/* Divider */}
+                <View style={styles.dividerContainer}>
+                  <View style={styles.divider} />
+                  <Text style={styles.dividerText}>OR</Text>
+                  <View style={styles.divider} />
+                </View>
+
+                {/* Sign In Link */}
                 <TouchableOpacity
-                  style={styles.secondaryButton}
+                  style={styles.signInButton}
                   onPress={() => router.push('/(auth)/sign-in')}
                 >
-                  <Text style={styles.secondaryButtonText}>Sign In</Text>
+                  <Text style={styles.signInButtonText}>
+                    Already have an account? <Text style={styles.signInLink}>Sign In</Text>
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -194,10 +272,10 @@ const createStyles = (Colors: any, theme: 'light' | 'dark') => StyleSheet.create
   },
   imageContainer: {
     width: width,
-    height: height * 0.55,
+    height: height * 0.45,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 40,
+    paddingTop: 20,
   },
   animatedImageWrapper: {
     width: '100%',
@@ -206,18 +284,18 @@ const createStyles = (Colors: any, theme: 'light' | 'dark') => StyleSheet.create
     alignItems: 'center',
   },
   image: {
-    width: width * 0.8,
-    height: width * 0.8,
+    width: width * 0.7,
+    height: width * 0.7,
   },
   textContainer: {
     width: width,
-    height: height * 0.45,
+    height: height * 0.55,
     backgroundColor: Colors.background,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     alignItems: 'center',
-    paddingHorizontal: 30,
-    paddingTop: 60,
+    paddingHorizontal: 24,
+    paddingTop: 40,
     marginTop: -40,
   },
   curve: {
@@ -235,31 +313,31 @@ const createStyles = (Colors: any, theme: 'light' | 'dark') => StyleSheet.create
     alignItems: 'center',
     width: '100%',
     flex: 1,
-    justifyContent: 'space-between', // Distribute space
-    paddingBottom: 40,
+    justifyContent: 'space-between',
+    paddingBottom: 20,
   },
   textWrapper: {
     alignItems: 'center',
     width: '100%',
-    height: 120, // Fixed height to prevent jumping
+    height: 90,
   },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: Colors.text,
-    marginBottom: 16,
+    marginBottom: 8,
     textAlign: 'center',
   },
   description: {
-    fontSize: 16,
+    fontSize: 14,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 20,
     paddingHorizontal: 10,
   },
   pagination: {
     flexDirection: 'row',
-    marginVertical: 20,
+    marginVertical: 12,
   },
   dot: {
     width: 8,
@@ -274,36 +352,60 @@ const createStyles = (Colors: any, theme: 'light' | 'dark') => StyleSheet.create
   },
   buttonContainer: {
     width: '100%',
-    gap: 12,
+    gap: 10,
   },
-  primaryButton: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 16,
-    borderRadius: 30,
+  appleButton: {
+    width: '100%',
+    height: 44,
+  },
+  emailButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    minHeight: 44,
+    width: '100%',
+  },
+  emailIcon: {
+    marginRight: 12,
+  },
+  emailButtonText: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: Colors.text,
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 6,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: Colors.border,
+  },
+  dividerText: {
+    marginHorizontal: 12,
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  signInButton: {
+    paddingVertical: 8,
     width: '100%',
     alignItems: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
   },
-  primaryButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
+  signInButtonText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
   },
-  secondaryButton: {
-    paddingVertical: 12,
-    width: '100%',
-    alignItems: 'center',
-    borderWidth: theme === 'dark' ? 1 : 0,
-    borderColor: theme === 'dark' ? Colors.border : 'transparent',
-    borderRadius: 30,
-  },
-  secondaryButtonText: {
+  signInLink: {
     color: Colors.primary,
-    fontSize: 16,
     fontWeight: '600',
   },
 });

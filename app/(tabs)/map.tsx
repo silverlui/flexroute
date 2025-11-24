@@ -2,8 +2,9 @@ import { Colors as ColorsConstants } from '@/constants/Colors';
 import { Job, MOCK_JOBS } from '@/constants/MockData';
 import { useJobs } from '@/context/JobsContext';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Briefcase, Navigation, Calendar, X, Clock, Hourglass, PlayCircle, CircleStop, SkipForward, Check, Droplets, Leaf, Settings } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Briefcase, Navigation, Calendar, X, Clock, Hourglass, PlayCircle, CircleStop, SkipForward, Check, Droplets, Leaf, Settings, FileText } from 'lucide-react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, LayoutAnimation, Linking, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View, useColorScheme } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
@@ -21,9 +22,12 @@ export default function MapScreen() {
     const Colors = ColorsConstants[theme];
     const styles = useMemo(() => createStyles(Colors), [Colors]);
 
+    const router = useRouter();
+    const params = useLocalSearchParams<{ jobId?: string }>();
     const { location } = useUserLocation();
     const { jobs, updateJobStatus, getJobsByDate, setOptimizedRoute, isRouteOptimized, navigateToJobId, setNavigateToJobId, getCustomerById } = useJobs();
     const mapRef = useRef<MapView>(null);
+    const processingNavigationRef = useRef<string | null>(null);
     const [region, setRegion] = useState({
         latitude: 26.5628,
         longitude: -81.9495,
@@ -405,14 +409,37 @@ export default function MapScreen() {
         }
     }, [location]);
 
-    // Handle navigation from Schedule tab
+    // Handle navigation from Schedule tab, Job Details, or route params
     useEffect(() => {
-        if (navigateToJobId) {
+        // Check both route params and context state for job ID to navigate to
+        const jobIdToNavigate = params.jobId || navigateToJobId;
+
+        console.log('Map: useEffect triggered, params.jobId:', params.jobId, 'navigateToJobId:', navigateToJobId, 'processing:', processingNavigationRef.current);
+
+        if (jobIdToNavigate && jobIdToNavigate !== processingNavigationRef.current) {
+            console.log('Map: Processing navigation to job ID:', jobIdToNavigate);
+
+            // Mark this job as being processed
+            processingNavigationRef.current = jobIdToNavigate;
+
+            // Clear the context navigation state if it was used
+            if (navigateToJobId) {
+                setNavigateToJobId(null);
+            }
+
+            // Clear the route params by replacing with clean route (only if params.jobId exists)
+            if (params.jobId) {
+                router.setParams({ jobId: undefined });
+            }
+
             // Find the job
-            const job = jobs.find(j => j.id === navigateToJobId);
+            const job = jobs.find(j => j.id === jobIdToNavigate);
             if (job) {
+                console.log('Map: Found job:', job.id, 'on date:', job.date);
+
                 // Switch to the job's date if different
                 if (job.date !== selectedDate) {
+                    console.log('Map: Switching date from', selectedDate, 'to', job.date);
                     setSelectedDate(job.date);
                     const jobDateObj = new Date(job.date);
                     if (jobDateObj.getMonth() !== currentMonth.getMonth() || jobDateObj.getFullYear() !== currentMonth.getFullYear()) {
@@ -420,19 +447,22 @@ export default function MapScreen() {
                     }
                 }
 
-                // Select and pan to the job after a short delay to allow date change to process
+                // Select and pan to the job after a delay to allow date change to process
                 setTimeout(() => {
-                    setSelectedJobId(navigateToJobId);
+                    console.log('Map: Selecting job and panning to it:', jobIdToNavigate);
+                    setSelectedJobId(jobIdToNavigate);
                     panToJob(job);
                     setTimerActive(false);
                     setElapsedTime(0);
-                }, 100);
+                    // Clear the processing ref after completion
+                    processingNavigationRef.current = null;
+                }, 300);
+            } else {
+                console.log('Map: Job not found for ID:', jobIdToNavigate);
+                processingNavigationRef.current = null;
             }
-
-            // Clear the navigation state
-            setNavigateToJobId(null);
         }
-    }, [navigateToJobId]);
+    }, [params.jobId, navigateToJobId, jobs, selectedDate, currentMonth]);
 
     const selectedDateObj = useMemo(() => new Date(selectedDate), [selectedDate]);
     const formattedSelectedDate = selectedDateObj.toLocaleDateString('en-US', {
@@ -709,6 +739,14 @@ export default function MapScreen() {
                                                 <Text style={styles.jobMetaText}>{job.predictedDuration}</Text>
                                             </View>
                                         </View>
+
+                                        <TouchableOpacity
+                                            style={styles.viewDetailsButton}
+                                            onPress={() => router.push(`/job/${job.id}`)}
+                                        >
+                                            <FileText size={16} color={Colors.primary} />
+                                            <Text style={styles.viewDetailsText}>View Full Details</Text>
+                                        </TouchableOpacity>
 
                                         <View style={styles.actionRow}>
                                             <View style={styles.timerContainer}>
@@ -1061,6 +1099,24 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         fontSize: 13,
         color: Colors.textSecondary,
         marginLeft: 4,
+    },
+    viewDetailsButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: Colors.surface,
+        borderWidth: 1,
+        borderColor: Colors.primary + '40',
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        borderRadius: 10,
+        marginBottom: 12,
+        gap: 6,
+    },
+    viewDetailsText: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: Colors.primary,
     },
     timerContainer: {
         flexDirection: 'row',

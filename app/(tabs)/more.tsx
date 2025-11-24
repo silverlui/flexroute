@@ -1,6 +1,7 @@
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { ChevronRight, Building, Users, Settings, CreditCard, BarChart3, Download, Bell, MapPin, CloudLightning, HelpCircle, MessageCircle, ShieldCheck, FileText, LogOut } from 'lucide-react-native';
+import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
     Alert,
@@ -50,7 +51,7 @@ export default function MoreScreen() {
     const [weatherAlertsEnabled, setWeatherAlertsEnabled] = useState(true);
 
     const handleProfilePress = () => {
-        Alert.alert('Profile', 'Edit your profile information');
+        router.push('/profile/edit');
     };
 
     const handleBusinessPress = () => {

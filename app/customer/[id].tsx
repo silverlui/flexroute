@@ -209,7 +209,12 @@ export default function CustomerDetailsScreen() {
                     </View>
                 ) : (
                     customerJobs.map((job) => (
-                        <View key={job.id} style={styles.jobCard}>
+                        <TouchableOpacity
+                            key={job.id}
+                            style={styles.jobCard}
+                            onPress={() => router.push(`/job/${job.id}`)}
+                            activeOpacity={0.7}
+                        >
                             <View style={styles.jobHeader}>
                                 <View style={styles.jobDate}>
                                     <Calendar size={14} color={Colors.primary} />
@@ -225,7 +230,7 @@ export default function CustomerDetailsScreen() {
                             </View>
                             <Text style={styles.jobTime}>{job.time}</Text>
                             <Text style={styles.jobDuration}>Duration: {job.predictedDuration}</Text>
-                        </View>
+                        </TouchableOpacity>
                     ))
                 )}
             </View>
@@ -233,7 +238,7 @@ export default function CustomerDetailsScreen() {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
+        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}

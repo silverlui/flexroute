@@ -16,8 +16,8 @@ import { supabase } from '@/lib/supabase';
 
 export default function ProfileSetupScreen() {
   const { user } = useAuth();
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  const [firstName, setFirstName] = useState(user?.user_metadata?.first_name || '');
+  const [lastName, setLastName] = useState(user?.user_metadata?.last_name || '');
   const [loading, setLoading] = useState(false);
 
   const handleComplete = async () => {

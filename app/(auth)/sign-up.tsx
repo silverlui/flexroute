@@ -20,7 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 
-const { width, height } = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 export default function SignUpScreen() {
   const colorScheme = useColorScheme();
@@ -243,6 +243,12 @@ export default function SignUpScreen() {
                 </View>
               </View>
 
+              <Text style={styles.termsText}>
+                By signing up, you agree to our{' '}
+                <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
+                <Text style={styles.termsLink}>Privacy Policy</Text>
+              </Text>
+
               <TouchableOpacity
                 style={[styles.signUpButton, loading && styles.signUpButtonDisabled]}
                 onPress={handleEmailSignUp}
@@ -254,12 +260,6 @@ export default function SignUpScreen() {
                   <Text style={styles.signUpButtonText}>Create Account</Text>
                 )}
               </TouchableOpacity>
-
-              <Text style={styles.termsText}>
-                By signing up, you agree to our{' '}
-                <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
-                <Text style={styles.termsLink}>Privacy Policy</Text>
-              </Text>
             </View>
 
             {/* Sign In Link */}
@@ -412,7 +412,8 @@ const createStyles = (Colors: any, theme: string) => StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
     textAlign: 'center',
-    marginTop: 8,
+    marginTop: 16,
+    marginBottom: 8,
   },
   termsLink: {
     color: Colors.primary,

@@ -1,7 +1,9 @@
 import { Colors as ColorsConstants } from '@/constants/Colors';
-import { CURRENT_USER, MOCK_WEATHER, WeatherForecast } from '@/constants/MockData';
+import { MOCK_WEATHER, WeatherForecast } from '@/constants/MockData';
+import { useAuth } from '@/context/AuthContext';
 import { useJobs } from '@/context/JobsContext';
 import { useUserLocation } from '@/hooks/useUserLocation';
+import { supabase } from '@/lib/supabase';
 import { analyzeRouteForReschedule, RouteAnalysis } from '@/services/GeminiService';
 import { fetchWeatherForecast } from '@/services/WeatherService';
 import { Briefcase, CircleCheck, Clock, Sun, Cloud, CloudRain, CloudLightning, CloudSun, MapPin, Droplets, Leaf, Settings, AlertCircle, Calendar, X, ChevronRight, Hourglass, Map, FileText } from 'lucide-react-native';
@@ -17,7 +19,9 @@ export default function ScheduleScreen() {
     const styles = useMemo(() => createStyles(Colors), [Colors]);
 
     const router = useRouter();
+    const { user } = useAuth();
     const { getJobsByDate, setNavigateToJobId, customers, getCustomerById } = useJobs();
+    const [userProfile, setUserProfile] = useState<{ firstName: string; lastName: string } | null>(null);
     const [forecast, setForecast] = useState<WeatherForecast[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -25,8 +29,6 @@ export default function ScheduleScreen() {
     const [analysisLoading, setAnalysisLoading] = useState(false);
     const [rescheduleModalVisible, setRescheduleModalVisible] = useState(false);
     const [selectedJobForReschedule, setSelectedJobForReschedule] = useState<string | null>(null);
-    const [jobDetailsVisible, setJobDetailsVisible] = useState(false);
-    const [selectedJobForDetails, setSelectedJobForDetails] = useState<string | null>(null);
     const { location, errorMsg } = useUserLocation();
 
     // Get today's date
@@ -78,7 +80,11 @@ export default function ScheduleScreen() {
     // Get sophisticated greeting based on time and context
     const greeting = useMemo(() => {
         const hour = today.getHours();
-        const firstName = CURRENT_USER.firstName;
+        // Priority: 1) Database profile 2) Auth metadata 3) Email username 4) 'there'
+        const firstName = userProfile?.firstName
+            || user?.user_metadata?.first_name
+            || user?.user_metadata?.firstName
+            || (user?.email ? user.email.split('@')[0].charAt(0).toUpperCase() + user.email.split('@')[0].slice(1) : 'there');
         const jobCount = todaysJobs.length;
         const completedCount = stats.completed;
         const remainingCount = jobCount - completedCount;
@@ -101,7 +107,7 @@ export default function ScheduleScreen() {
         } else {
             return `${timeGreeting}, ${firstName}`;
         }
-    }, [todaysJobs, stats.completed]);
+    }, [todaysJobs, stats.completed, userProfile, user]);
 
     // Format today's date
     const formattedDate = today.toLocaleDateString('en-US', {
@@ -184,17 +190,71 @@ export default function ScheduleScreen() {
     };
 
     const openJobDetails = (jobId: string) => {
-        setSelectedJobForDetails(jobId);
-        setJobDetailsVisible(true);
+        router.push(`/job/${jobId}`);
     };
 
-    const viewJobOnMap = () => {
-        if (selectedJobForDetails) {
-            setNavigateToJobId(selectedJobForDetails);
-            setJobDetailsVisible(false);
-            router.push('/map');
-        }
-    };
+    // Fetch user profile data
+    useEffect(() => {
+        const fetchUserProfile = async () => {
+            if (!user?.id) return;
+
+            console.log('Fetching user profile for user ID:', user.id);
+            console.log('User metadata:', user.user_metadata);
+
+            try {
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('first_name, last_name')
+                    .eq('id', user.id)
+                    .single();
+
+                if (error) {
+                    console.log('No profile found in database. Creating from metadata...');
+
+                    // Create profile from user_metadata if it exists
+                    if (user.user_metadata?.first_name && user.user_metadata?.last_name) {
+                        const { data: newProfile, error: insertError } = await supabase
+                            .from('users')
+                            .insert({
+                                id: user.id,
+                                first_name: user.user_metadata.first_name,
+                                last_name: user.user_metadata.last_name,
+                                email: user.email!,
+                                avatar_url: user.user_metadata.avatar_url || '',
+                            })
+                            .select('first_name, last_name')
+                            .single();
+
+                        if (insertError) {
+                            console.error('Error creating user profile:', insertError);
+                            return;
+                        }
+
+                        if (newProfile) {
+                            console.log('Created user profile from metadata:', newProfile);
+                            setUserProfile({
+                                firstName: newProfile.first_name,
+                                lastName: newProfile.last_name
+                            });
+                        }
+                    }
+                    return;
+                }
+
+                if (data) {
+                    console.log('User profile from database:', data);
+                    setUserProfile({
+                        firstName: data.first_name,
+                        lastName: data.last_name
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching user profile:', error);
+            }
+        };
+
+        fetchUserProfile();
+    }, [user?.id]);
 
     useEffect(() => {
         if (location || errorMsg) {
@@ -619,121 +679,6 @@ export default function ScheduleScreen() {
                         >
                             <Text style={styles.cancelButtonText}>Cancel</Text>
                         </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-
-            {/* Job Details Modal */}
-            <Modal
-                visible={jobDetailsVisible}
-                transparent
-                animationType="slide"
-                onRequestClose={() => setJobDetailsVisible(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.jobDetailsContent}>
-                        {(() => {
-                            const job = todaysJobs.find(j => j.id === selectedJobForDetails);
-                            const customer = getCustomerById(job?.customerId || '');
-                            if (!job || !customer) return null;
-
-                            return (
-                                <>
-                                    <View style={styles.jobDetailsHeader}>
-                                        <View style={[styles.jobDetailsIconContainer, { backgroundColor: Colors.primary + '20' }]}>
-                                            {React.createElement(getServiceIcon(customer.serviceType), {
-                                                size: 28,
-                                                color: Colors.primary
-                                            })}
-                                        </View>
-                                        <TouchableOpacity onPress={() => setJobDetailsVisible(false)}>
-                                            <X size={24} color={Colors.textSecondary} />
-                                        </TouchableOpacity>
-                                    </View>
-
-                                    <Text style={styles.jobDetailsName}>{customer.name}</Text>
-                                    <Text style={styles.jobDetailsService}>{customer.serviceType} Service</Text>
-
-                                    {/* Status Badge */}
-                                    <View style={[
-                                        styles.jobDetailsStatusBadge,
-                                        job.status === 'Completed' && { backgroundColor: Colors.success + '20' },
-                                        job.status === 'In Progress' && { backgroundColor: Colors.warning + '20' },
-                                        job.status === 'Scheduled' && { backgroundColor: Colors.primary + '20' }
-                                    ]}>
-                                        {job.status === 'Completed' ? (
-                                            <CircleCheck size={16} color={Colors.success} />
-                                        ) : job.status === 'In Progress' ? (
-                                            <Clock size={16} color={Colors.warning} />
-                                        ) : (
-                                            <Calendar size={16} color={Colors.primary} />
-                                        )}
-                                        <Text style={[
-                                            styles.jobDetailsStatusText,
-                                            {
-                                                color: job.status === 'Completed' ? Colors.success :
-                                                    job.status === 'In Progress' ? Colors.warning : Colors.primary
-                                            }
-                                        ]}>
-                                            {job.status}
-                                        </Text>
-                                    </View>
-
-                                    {/* Details List */}
-                                    <View style={styles.jobDetailsList}>
-                                        <View style={styles.jobDetailsItem}>
-                                            <MapPin size={20} color={Colors.textSecondary} />
-                                            <Text style={styles.jobDetailsItemText}>{customer.address}</Text>
-                                        </View>
-                                        <View style={styles.jobDetailsItem}>
-                                            <Clock size={20} color={Colors.textSecondary} />
-                                            <Text style={styles.jobDetailsItemText}>{job.time}</Text>
-                                        </View>
-                                        <View style={styles.jobDetailsItem}>
-                                            <Hourglass size={20} color={Colors.textSecondary} />
-                                            <Text style={styles.jobDetailsItemText}>{job.predictedDuration} estimated</Text>
-                                        </View>
-                                        {job.weatherImpact !== 'None' && (
-                                            <View style={styles.jobDetailsItem}>
-                                                <AlertCircle
-                                                    size={20}
-                                                    color={job.weatherImpact === 'High' ? Colors.error : Colors.warning}
-                                                />
-                                                <Text style={[
-                                                    styles.jobDetailsItemText,
-                                                    { color: job.weatherImpact === 'High' ? Colors.error : Colors.warning }
-                                                ]}>
-                                                    {job.weatherNote || `${job.weatherImpact} weather impact`}
-                                                </Text>
-                                            </View>
-                                        )}
-                                        {customer.notes && (
-                                            <View style={styles.jobDetailsItem}>
-                                                <FileText size={20} color={Colors.textSecondary} />
-                                                <Text style={styles.jobDetailsItemText}>{customer.notes}</Text>
-                                            </View>
-                                        )}
-                                    </View>
-
-                                    {/* Action Buttons */}
-                                    <View style={styles.jobDetailsActions}>
-                                        <TouchableOpacity
-                                            style={styles.viewOnMapButton}
-                                            onPress={viewJobOnMap}
-                                        >
-                                            <Map size={20} color="#fff" />
-                                            <Text style={styles.viewOnMapText}>View on Map</Text>
-                                        </TouchableOpacity>
-                                        <TouchableOpacity
-                                            style={styles.jobDetailsCloseButton}
-                                            onPress={() => setJobDetailsVisible(false)}
-                                        >
-                                            <Text style={styles.jobDetailsCloseText}>Close</Text>
-                                        </TouchableOpacity>
-                                    </View>
-                                </>
-                            );
-                        })()}
                     </View>
                 </View>
             </Modal>
