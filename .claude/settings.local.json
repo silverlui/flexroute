@@ -5,7 +5,8 @@
       "Bash(npm test:*)",
       "WebFetch(domain:docs.expo.dev)",
       "WebSearch",
-      "Bash(npx expo:*)"
+      "Bash(npx expo:*)",
+      "Bash(npm run lint:*)"
     ],
     "deny": [],
     "ask": []
