@@ -1,15 +1,18 @@
+import JobMarker from '@/components/JobMarker';
+import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
+import { darkMapStyle } from '@/constants/MapStyles';
 import { Job, MOCK_JOBS } from '@/constants/MockData';
 import { useJobs } from '@/context/JobsContext';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Briefcase, Navigation, Calendar, X, Clock, Hourglass, PlayCircle, CircleStop, SkipForward, Check, Droplets, Leaf, Settings, FileText } from 'lucide-react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Briefcase, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleStop, Clock, Droplets, FileText, Hourglass, Layers, Leaf, Navigation, PlayCircle, Settings, SkipForward, X, Zap } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, LayoutAnimation, Linking, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View, useColorScheme } from 'react-native';
+import { Alert, LayoutAnimation, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, UIManager, View, useColorScheme } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
+import MapView, { MapType, PROVIDER_GOOGLE } from 'react-native-maps';
 import MapViewDirections from 'react-native-maps-directions';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -35,6 +38,21 @@ export default function MapScreen() {
         longitudeDelta: 0.1,
     });
     const [displayJobs, setDisplayJobs] = useState<Job[]>([]);
+    const [mapType, setMapType] = useState<MapType>('standard');
+
+    const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+    const drawerTranslateX = useSharedValue(280); // Start off-screen (right)
+
+    useEffect(() => {
+        drawerTranslateX.value = withTiming(isScheduleOpen ? 0 : 280, {
+            duration: 300,
+            easing: Easing.out(Easing.cubic),
+        });
+    }, [isScheduleOpen]);
+
+    const toggleSchedule = () => {
+        setIsScheduleOpen(!isScheduleOpen);
+    };
 
     const panToJob = (job: Job) => {
         const customer = getCustomerById(job.customerId);
@@ -78,7 +96,8 @@ export default function MapScreen() {
     };
 
     const getWeekDates = () => {
-        const date = new Date(selectedDate);
+        const [year, month, dayNum] = selectedDate.split('-').map(Number);
+        const date = new Date(year, month - 1, dayNum);
         const day = date.getDay();
         const diff = date.getDate() - day;
         const sunday = new Date(date);
@@ -133,7 +152,8 @@ export default function MapScreen() {
 
     const handleDateSelect = (dateString: string) => {
         setSelectedDate(dateString);
-        const date = new Date(dateString);
+        const [year, month, day] = dateString.split('-').map(Number);
+        const date = new Date(year, month - 1, day);
         if (date.getMonth() !== currentMonth.getMonth() || date.getFullYear() !== currentMonth.getFullYear()) {
             setCurrentMonth(new Date(date.getFullYear(), date.getMonth(), 1));
         }
@@ -464,7 +484,10 @@ export default function MapScreen() {
         }
     }, [params.jobId, navigateToJobId, jobs, selectedDate, currentMonth]);
 
-    const selectedDateObj = useMemo(() => new Date(selectedDate), [selectedDate]);
+    const selectedDateObj = useMemo(() => {
+        const [year, month, day] = selectedDate.split('-').map(Number);
+        return new Date(year, month - 1, day);
+    }, [selectedDate]);
     const formattedSelectedDate = selectedDateObj.toLocaleDateString('en-US', {
         weekday: 'long',
         month: 'short',
@@ -480,51 +503,65 @@ export default function MapScreen() {
         }
     };
 
+    const toggleMapType = () => {
+        setMapType(prev => prev === 'standard' ? 'satellite' : 'standard');
+    };
+
+    const centerOnUserLocation = () => {
+        if (location && mapRef.current) {
+            mapRef.current.animateToRegion({
+                latitude: location.lat,
+                longitude: location.lon,
+                latitudeDelta: 0.05,
+                longitudeDelta: 0.05,
+            }, 1000);
+        }
+    };
+
+    const animatedDrawerStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: drawerTranslateX.value }],
+    }));
+
+    const animatedControlsStyle = useAnimatedStyle(() => ({
+        bottom: 70, // Fixed position
+    }));
+
+    const getStatusColor = (status: string) => {
+        switch (status) {
+            case 'Completed': return Colors.success;
+            case 'In Progress': return Colors.warning;
+            case 'Scheduled': return Colors.primary;
+            default: return Colors.textSecondary;
+        }
+    };
+
     return (
         <View style={styles.container}>
             <MapView
                 ref={mapRef}
                 style={styles.map}
                 region={region}
-                provider={PROVIDER_DEFAULT}
+                provider={PROVIDER_GOOGLE}
+                mapType={mapType}
                 showsUserLocation={true}
+                customMapStyle={colorScheme === 'dark' ? darkMapStyle : undefined}
             >
                 {displayJobs.map((job, index) => {
                     const customer = getCustomerById(job.customerId);
                     if (!customer) return null;
 
-                    let pinColor = Colors.primary;
-                    if (job.status === 'Completed') {
-                        pinColor = Colors.success;
-                    } else if (job.status === 'In Progress') {
-                        pinColor = Colors.warning;
-                    }
-
                     const isSelected = selectedJobId === job.id;
 
                     return (
-                        <Marker
+                        <JobMarker
                             key={job.id}
-                            coordinate={{ latitude: customer.latitude, longitude: customer.longitude }}
+                            job={job}
+                            index={index}
+                            isSelected={isSelected}
                             onPress={() => handleJobSelect(job.id)}
-                        >
-                            <View style={styles.markerContainer}>
-                                <View style={[
-                                    styles.markerOuter,
-                                    { backgroundColor: pinColor },
-                                    isSelected && styles.markerSelected
-                                ]}>
-                                    <View style={styles.markerInner}>
-                                        {job.status === 'Completed' ? (
-                                            <Check size={14} color={pinColor} />
-                                        ) : (
-                                            <Text style={[styles.markerNumber, { color: pinColor }]}>{index + 1}</Text>
-                                        )}
-                                    </View>
-                                </View>
-                                <View style={[styles.markerTail, { borderTopColor: pinColor }]} />
-                            </View>
-                        </Marker>
+                            customer={customer}
+                            theme={theme}
+                        />
                     );
                 })}
 
@@ -555,23 +592,40 @@ export default function MapScreen() {
             {/* Date Selector */}
             <SafeAreaView style={styles.dateSelectorContainer} pointerEvents="box-none">
                 <View style={styles.dateSelector}>
-                    {/* Header with month and today button */}
+                    {/* Header with menu button, month, total jobs, and today button */}
                     <View style={styles.calendarHeader}>
-                        <TouchableOpacity onPress={toggleMonthView} style={styles.monthButton}>
-                            <Text style={styles.monthText}>
-                                {currentMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-                            </Text>
-                            {isMonthExpanded ? (
-                                <ChevronUp size={18} color={Colors.primary} />
-                            ) : (
-                                <ChevronDown size={18} color={Colors.primary} />
-                            )}
-                        </TouchableOpacity>
-                        {selectedDate !== todayString && (
-                            <TouchableOpacity onPress={goToToday} style={styles.todayButton}>
-                                <Text style={styles.todayButtonText}>Today</Text>
+                        {/* Left: Menu Button */}
+                        <MenuButton />
+
+                        {/* Month Dropdown */}
+                        {/* Month Dropdown - Centered Absolutely */}
+                        <View style={styles.monthCenterContainer} pointerEvents="box-none">
+                            <TouchableOpacity onPress={toggleMonthView} style={styles.monthButton}>
+                                <Text style={styles.monthText}>
+                                    {currentMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                                </Text>
+                                {isMonthExpanded ? (
+                                    <ChevronUp size={18} color={Colors.primary} />
+                                ) : (
+                                    <ChevronDown size={18} color={Colors.primary} />
+                                )}
                             </TouchableOpacity>
-                        )}
+                        </View>
+
+                        {/* Center: Total Jobs Badge - Only when jobs exist */}
+
+
+                        {/* Right: Today Button and Schedule Toggle */}
+                        <View style={styles.headerRight}>
+                            {selectedDate !== todayString && (
+                                <TouchableOpacity onPress={goToToday} style={styles.todayButton}>
+                                    <Text style={styles.todayButtonText}>Today</Text>
+                                </TouchableOpacity>
+                            )}
+                            <TouchableOpacity onPress={toggleSchedule} style={styles.headerScheduleButton}>
+                                <Calendar size={24} color={Colors.primary} />
+                            </TouchableOpacity>
+                        </View>
                     </View>
 
                     {isMonthExpanded ? (
@@ -651,39 +705,57 @@ export default function MapScreen() {
                         </View>
                     )}
                 </View>
-
-                {/* Job count and optimize button */}
-                {displayJobs.length > 0 && !selectedJobId && (
-                    <View style={styles.topActionRow}>
-                        <View style={styles.jobCountBadge}>
-                            <Briefcase size={14} color={Colors.primary} />
-                            <Text style={styles.jobCountText}>
-                                {displayJobs.length} job{displayJobs.length !== 1 ? 's' : ''}
-                            </Text>
-                        </View>
-                        {location && (
-                            <TouchableOpacity
-                                style={[
-                                    styles.optimizeButton,
-                                    isRouteOptimized(selectedDate) && styles.optimizeButtonActive
-                                ]}
-                                onPress={optimizeRoute}
-                            >
-                                <Navigation
-                                    size={14}
-                                    color={isRouteOptimized(selectedDate) ? Colors.success : Colors.primary}
-                                />
-                                <Text style={[
-                                    styles.optimizeButtonText,
-                                    isRouteOptimized(selectedDate) && styles.optimizeButtonTextActive
-                                ]}>
-                                    {isRouteOptimized(selectedDate) ? 'Optimized' : 'Optimize'}
-                                </Text>
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                )}
             </SafeAreaView>
+
+            {/* Bottom Right Map Controls */}
+            {!selectedJobId && displayJobs.length > 0 && (
+                <Animated.View style={[styles.bottomRightControls, animatedControlsStyle]}>
+                    {/* Center on User Location - Icon Only */}
+                    {location && (
+                        <TouchableOpacity
+                            style={styles.mapControlButton}
+                            onPress={centerOnUserLocation}
+                        >
+                            <Navigation
+                                size={20}
+                                color={Colors.primary}
+                            />
+                        </TouchableOpacity>
+                    )}
+
+                    {/* Optimize Route Button - Icon Only */}
+                    {location && displayJobs.length > 0 && (
+                        <TouchableOpacity
+                            style={[
+                                styles.mapControlButton,
+                                isRouteOptimized(selectedDate) && styles.mapControlButtonActive
+                            ]}
+                            onPress={optimizeRoute}
+                        >
+                            <Zap
+                                size={20}
+                                color={isRouteOptimized(selectedDate) ? Colors.success : Colors.primary}
+                            />
+                        </TouchableOpacity>
+                    )}
+
+                    {/* Satellite View Toggle Button - Icon Only */}
+                    <TouchableOpacity
+                        style={[
+                            styles.mapControlButton,
+                            mapType === 'satellite' && styles.mapControlButtonActive
+                        ]}
+                        onPress={toggleMapType}
+                    >
+                        <Layers
+                            size={20}
+                            color={mapType === 'satellite' ? Colors.success : Colors.primary}
+                        />
+                    </TouchableOpacity>
+
+
+                </Animated.View>
+            )}
 
             {/* Empty state */}
             {displayJobs.length === 0 && !selectedJobId && (
@@ -695,6 +767,77 @@ export default function MapScreen() {
                     </View>
                 </View>
             )}
+
+            {/* Schedule Drawer */}
+            {/* Overlay */}
+            {isScheduleOpen && (
+                <TouchableOpacity
+                    style={styles.drawerOverlay}
+                    activeOpacity={1}
+                    onPress={() => setIsScheduleOpen(false)}
+                />
+            )}
+
+            {/* Drawer */}
+            <Animated.View style={[styles.scheduleDrawer, animatedDrawerStyle]}>
+                <View style={styles.drawerHeader}>
+                    <Text style={styles.drawerTitle}>Schedule</Text>
+                    <TouchableOpacity onPress={() => setIsScheduleOpen(false)} style={styles.closeDrawerButton}>
+                        <X size={24} color={Colors.text} />
+                    </TouchableOpacity>
+                </View>
+
+                {displayJobs.length > 0 ? (
+                    <ScrollView
+                        style={styles.jobList}
+                        contentContainerStyle={styles.jobListContent}
+                        showsVerticalScrollIndicator={false}
+                    >
+                        {displayJobs.map((job, index) => {
+                            const customer = getCustomerById(job.customerId);
+                            if (!customer) return null;
+
+                            const ServiceIcon = getServiceIcon(customer.serviceType);
+
+                            return (
+                                <TouchableOpacity
+                                    key={job.id}
+                                    style={styles.jobListItem}
+                                    onPress={() => {
+                                        handleJobSelect(job.id);
+                                        setIsScheduleOpen(false);
+                                    }}
+                                >
+                                    <View style={styles.jobListLeft}>
+                                        <View style={[styles.jobListIndex, { backgroundColor: getStatusColor(job.status) }]}>
+                                            <Text style={styles.jobListIndexText}>{index + 1}</Text>
+                                        </View>
+                                        <View style={styles.jobListInfo}>
+                                            <Text style={styles.jobListName}>{customer.name}</Text>
+                                            <View style={styles.jobListMeta}>
+                                                <ServiceIcon size={12} color={Colors.textSecondary} />
+                                                <Text style={styles.jobListMetaText}>{customer.serviceType}</Text>
+                                                <Clock size={12} color={Colors.textSecondary} />
+                                                <Text style={styles.jobListMetaText}>{job.time}</Text>
+                                            </View>
+                                        </View>
+                                    </View>
+                                    <View style={[styles.jobListStatus, { backgroundColor: getStatusColor(job.status) + '20' }]}>
+                                        <Text style={[styles.jobListStatusText, { color: getStatusColor(job.status) }]}>
+                                            {job.status}
+                                        </Text>
+                                    </View>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </ScrollView>
+                ) : (
+                    <View style={styles.emptyDrawerState}>
+                        <Calendar size={48} color={Colors.textSecondary + '40'} />
+                        <Text style={styles.emptyDrawerText}>No jobs for this day</Text>
+                    </View>
+                )}
+            </Animated.View>
 
             {/* Job overlay */}
             <SafeAreaView style={styles.overlay} pointerEvents="box-none">
@@ -832,7 +975,29 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         alignItems: 'center',
         justifyContent: 'space-between',
         marginBottom: 12,
+        minHeight: 36,
+        position: 'relative',
     },
+    headerSpacer: {
+        width: 10,
+    },
+    headerRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+
+    monthCenterContainer: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1,
+    },
+
     monthButton: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -847,11 +1012,19 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         color: Colors.text,
         marginRight: 4,
     },
+    headerScheduleButton: {
+        padding: 8,
+        backgroundColor: Colors.surfaceHighlight,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     todayButton: {
         backgroundColor: Colors.primary + '20',
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 8,
+        zIndex: 1,
     },
     todayButtonText: {
         fontSize: 12,
@@ -902,111 +1075,170 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     dateDotSelected: {
         backgroundColor: '#FFFFFF',
     },
-    jobCountBadge: {
+    jobCountBadgeHeader: {
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        transform: [{ translateX: -70 }, { translateY: -13 }],
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: Colors.surface,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        backgroundColor: Colors.primary + '15',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
         borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
-    },
-    jobCountText: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: Colors.text,
-        marginLeft: 6,
-    },
-    topActionRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginTop: 8,
-    },
-    optimizeButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: Colors.surface,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
         gap: 4,
     },
-    optimizeButtonActive: {
-        backgroundColor: Colors.success + '20',
-    },
-    optimizeButtonText: {
-        fontSize: 12,
-        fontWeight: '600',
+    jobCountTextHeader: {
+        fontSize: 13,
+        fontWeight: '700',
         color: Colors.primary,
     },
-    optimizeButtonTextActive: {
-        color: Colors.success,
-    },
-    overlay: {
+    bottomRightControls: {
         position: 'absolute',
-        bottom: 40,
-        left: 0,
-        right: 0,
-        padding: 16,
+        bottom: 70,
+        right: 16,
+        gap: 10,
         zIndex: 10,
     },
-    markerContainer: {
+    mapControlButton: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: Colors.surface,
         alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        elevation: 4,
     },
-    markerOuter: {
+    mapControlButtonActive: {
+        backgroundColor: Colors.success + '20',
+    },
+    scheduleDrawer: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 280,
+        backgroundColor: Colors.surface,
+        shadowColor: '#000',
+        shadowOffset: { width: -2, height: 0 },
+        shadowOpacity: 0.25,
+        shadowRadius: 10,
+        elevation: 15,
+        zIndex: 30,
+    },
+    drawerOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        zIndex: 25,
+    },
+    drawerHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 24,
+        paddingTop: 60,
+        paddingBottom: 24,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
+    },
+    drawerTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: Colors.text,
+    },
+    closeDrawerButton: {
+        padding: 4,
+    },
+    emptyDrawerState: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+    },
+    emptyDrawerText: {
+        fontSize: 16,
+        color: Colors.textSecondary,
+    },
+    jobList: {
+        flex: 1,
+    },
+    jobListContent: {
+        paddingHorizontal: 16,
+        paddingTop: 8,
+        paddingBottom: 20,
+    },
+    jobListItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: Colors.surfaceHighlight,
+        padding: 12,
+        borderRadius: 12,
+        marginBottom: 8,
+    },
+    jobListLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+        gap: 12,
+    },
+    jobListIndex: {
         width: 32,
         height: 32,
         borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.3,
-        shadowRadius: 4,
-        elevation: 4,
     },
-    markerSelected: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        borderWidth: 3,
-        borderColor: '#FFFFFF',
+    jobListIndexText: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: '700',
     },
-    markerInner: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        backgroundColor: '#FFFFFF',
+    jobListInfo: {
+        flex: 1,
+    },
+    jobListName: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: Colors.text,
+        marginBottom: 4,
+    },
+    jobListMeta: {
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 4,
     },
-    markerNumber: {
+    jobListMetaText: {
         fontSize: 12,
-        fontWeight: 'bold',
+        color: Colors.textSecondary,
+        marginRight: 8,
     },
-    markerTail: {
-        width: 0,
-        height: 0,
-        borderLeftWidth: 6,
-        borderRightWidth: 6,
-        borderTopWidth: 8,
-        borderLeftColor: 'transparent',
-        borderRightColor: 'transparent',
-        marginTop: -2,
+    jobListStatus: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 8,
+    },
+    jobListStatusText: {
+        fontSize: 11,
+        fontWeight: '600',
+    },
+    overlay: {
+        position: 'absolute',
+        bottom: 30, // Detach from bottom
+        left: 16,   // Detach from left
+        right: 16,  // Detach from right
     },
     emptyState: {
         position: 'absolute',
-        bottom: 100,
+        bottom: 70,
         left: 0,
         right: 0,
         alignItems: 'center',
@@ -1036,12 +1268,12 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     jobOverlay: {
         backgroundColor: Colors.surface,
         padding: 16,
-        borderRadius: 20,
+        borderRadius: 20, // Full radius for floating look
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
-        elevation: 8,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 10,
+        elevation: 10,
     },
     jobHeader: {
         flexDirection: 'row',

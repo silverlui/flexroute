@@ -1,3 +1,4 @@
+import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { MOCK_WEATHER, WeatherForecast } from '@/constants/MockData';
 import { useAuth } from '@/context/AuthContext';
@@ -299,7 +300,7 @@ export default function ScheduleScreen() {
     const currentWeather = forecast[0];
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={
@@ -312,8 +313,11 @@ export default function ScheduleScreen() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Text style={styles.greeting}>{greeting}</Text>
-                    <Text style={styles.date}>{formattedDate}</Text>
+                    <MenuButton />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                        <Text style={styles.greeting}>{greeting}</Text>
+                        <Text style={styles.date}>{formattedDate}</Text>
+                    </View>
                 </View>
 
                 {/* Quick Stats */}
@@ -696,6 +700,8 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         paddingBottom: 32,
     },
     header: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
         marginTop: 8,
         marginBottom: 20,
     },

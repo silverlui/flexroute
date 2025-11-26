@@ -1,66 +1,87 @@
-import { HapticTab } from '@/components/haptic-tab';
+import CustomDrawerContent from '@/components/CustomDrawerContent';
 import { Colors } from '@/constants/Colors';
-import { Home, Users, Map, MoreHorizontal } from 'lucide-react-native';
-import { Tabs } from 'expo-router';
-import { Platform, useColorScheme } from 'react-native';
+import { Home, Users, Map, User, Settings, HelpCircle } from 'lucide-react-native';
+import { Drawer } from 'expo-router/drawer';
+import { useColorScheme } from 'react-native';
 
-export default function TabLayout() {
+export default function DrawerLayout() {
   const colorScheme = useColorScheme();
   const theme = colorScheme ?? 'light';
 
   return (
-    <Tabs
+    <Drawer
+      drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{
-        tabBarActiveTintColor: Colors[theme].primary,
         headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: 'absolute',
-            backgroundColor: Colors[theme].surface,
-            borderTopColor: Colors[theme].border,
-          },
-          default: {
-            backgroundColor: Colors[theme].surface,
-            borderTopColor: Colors[theme].border,
-          },
-        }),
+        drawerActiveTintColor: Colors[theme].primary,
+        drawerInactiveTintColor: Colors[theme].text,
+        drawerActiveBackgroundColor: Colors[theme].surfaceHighlight,
+        drawerStyle: {
+          backgroundColor: Colors[theme].surface,
+          width: 280,
+        },
+        drawerLabelStyle: {
+          fontSize: 16,
+          fontWeight: '500',
+          marginLeft: 12,
+        },
+        drawerItemStyle: {
+          borderRadius: 12,
+          marginHorizontal: 12,
+          paddingHorizontal: 12,
+          paddingVertical: 4,
+        },
+        swipeEdgeWidth: 80,
+        swipeEnabled: true,
       }}>
-      <Tabs.Screen
+      <Drawer.Screen
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color }) => <Home size={24} color={color} />,
+          drawerIcon: ({ color }) => <Home size={22} color={color} />,
         }}
       />
-      <Tabs.Screen
-        name="customers"
-        options={{
-          title: 'Customers',
-          tabBarIcon: ({ color }) => <Users size={24} color={color} />,
-        }}
-      />
-      <Tabs.Screen
+      <Drawer.Screen
         name="map"
         options={{
           title: 'Map',
-          tabBarIcon: ({ color }) => <Map size={24} color={color} />,
+          drawerIcon: ({ color }) => <Map size={22} color={color} />,
         }}
       />
-      <Tabs.Screen
+      <Drawer.Screen
+        name="customers"
+        options={{
+          title: 'Customers',
+          drawerIcon: ({ color }) => <Users size={22} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="account"
+        options={{
+          title: 'Account',
+          drawerIcon: ({ color }) => <User size={22} color={color} />,
+        }}
+      />
+      <Drawer.Screen
         name="more"
         options={{
-          title: 'More',
-          tabBarIcon: ({ color }) => <MoreHorizontal size={24} color={color} />,
+          title: 'Settings',
+          drawerIcon: ({ color }) => <Settings size={22} color={color} />,
         }}
       />
-      <Tabs.Screen
+      <Drawer.Screen
+        name="help"
+        options={{
+          title: 'Help',
+          drawerIcon: ({ color }) => <HelpCircle size={22} color={color} />,
+        }}
+      />
+      <Drawer.Screen
         name="explore"
         options={{
-          href: null,
+          drawerItemStyle: { display: 'none' },
         }}
       />
-    </Tabs>
+    </Drawer>
   );
 }

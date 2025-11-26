@@ -1,13 +1,10 @@
-# Task: Set up Jest Unit Testing Suite
+# Task: Refactor Map Schedule UI
 
-- [x] Check existing configuration <!-- id: 0 -->
-- [x] Install Jest and dependencies <!-- id: 1 -->
-- [x] Configure Jest (`jest.config.js`) <!-- id: 2 -->
-- [x] Create Test Setup File (`jest-setup.ts`) <!-- id: 3 -->
-- [/] Create Unit Tests <!-- id: 4 -->
-    - [x] App Component / Layout <!-- id: 5 -->
-    - [x] Authentication Screens <!-- id: 6 -->
-    - [x] Tab Screens <!-- id: 7 -->
-    - [x] Components <!-- id: 8 -->
-    - [x] Utilities/Services <!-- id: 9 -->
-- [x] Run Tests and Verify <!-- id: 10 -->
+- [ ] Create implementation plan <!-- id: 0 -->
+- [ ] Remove existing bottom sheet code from `map.tsx` <!-- id: 1 -->
+- [ ] Implement Right Drawer component in `map.tsx` <!-- id: 2 -->
+    - [ ] Create animated state for drawer visibility
+    - [ ] Create drawer layout and styling
+    - [ ] Move job list content to drawer
+- [ ] Add trigger button to the top right of the date selector <!-- id: 3 -->
+- [ ] Verify the new UI interactions <!-- id: 4 -->

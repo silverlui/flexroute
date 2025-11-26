@@ -1,17 +1,24 @@
 {
   "expo": {
-    "name": "Flexroute",
-    "slug": "Flexroute",
+    "name": "FlexRoute",
+    "slug": "FlexRoute",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "flexroute",
+    "icon": "./assets/images/Icon-iOS-Default-1024x1024@1x.png",
+    "scheme": "flexroute2",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "usesAppleSignIn": true,
-      "bundleIdentifier": "com.flexroute.app"
+      "bundleIdentifier": "com.flexroute.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "GMSApiKey": "AIzaSyD_h_rm9kAs42zlEE1m9sCZ1TBz6D14yIE"
+      },
+      "config": {
+        "googleMapsApiKey": "AIzaSyD_h_rm9kAs42zlEE1m9sCZ1TBz6D14yIE"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +28,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyD_h_rm9kAs42zlEE1m9sCZ1TBz6D14yIE"
+        }
+      }
     },
     "web": {
       "output": "static",
@@ -33,11 +45,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/images/frsplash.png",
+          "imageWidth": 300,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
           "dark": {
+            "image": "./assets/images/frsplash.png",
             "backgroundColor": "#000000"
           }
         }
@@ -47,6 +60,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "746bf752-8213-48c6-965b-4312fa95fd1b"
+      }
     }
   }
 }

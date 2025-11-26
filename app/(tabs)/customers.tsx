@@ -1,4 +1,5 @@
 import CustomerFormModal from '@/components/CustomerFormModal';
+import MenuButton from '@/components/MenuButton';
 import ScheduleJobModal from '@/components/ScheduleJobModal';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { Customer } from '@/constants/MockData';
@@ -7,7 +8,8 @@ import { geocodeAddress } from '@/services/GeocodingService';
 import { Settings, Calendar, Plus, Search, XCircle } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function CustomersScreen() {
     const colorScheme = useColorScheme();
@@ -161,8 +163,9 @@ export default function CustomersScreen() {
     );
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <View style={styles.header}>
+                <MenuButton />
                 <Text style={styles.title}>Customers</Text>
                 <TouchableOpacity style={styles.addButton} onPress={() => setIsFormModalVisible(true)}>
                     <Plus size={24} color="#FFFFFF" />

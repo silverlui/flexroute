@@ -1,3 +1,4 @@
+import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { ChevronRight, Building, Users, Settings, CreditCard, BarChart3, Download, Bell, MapPin, CloudLightning, HelpCircle, MessageCircle, ShieldCheck, FileText, LogOut } from 'lucide-react-native';
@@ -116,51 +117,18 @@ export default function MoreScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={styles.header}>
-                    <Text style={styles.title}>More</Text>
+                    <MenuButton />
+                    <Text style={styles.title}>Settings</Text>
+                    <View style={{ width: 36 }} />
                 </View>
 
-                {/* Profile Card */}
-                <TouchableOpacity style={styles.profileCard} onPress={handleProfilePress}>
-                    <View style={styles.profileAvatar}>
-                        <Text style={styles.profileAvatarText}>
-                            {user?.user_metadata?.first_name?.[0] || user?.email?.[0]?.toUpperCase() || '?'}
-                            {user?.user_metadata?.last_name?.[0] || ''}
-                        </Text>
-                    </View>
-                    <View style={styles.profileInfo}>
-                        <Text style={styles.profileName}>
-                            {user?.user_metadata?.first_name && user?.user_metadata?.last_name
-                                ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
-                                : user?.email || 'User'}
-                        </Text>
-                        <Text style={styles.profileEmail}>{user?.email || ''}</Text>
-                    </View>
-                    <ChevronRight size={20} color={Colors.textSecondary} />
-                </TouchableOpacity>
-
-                {/* Business Section */}
+                {/* Settings Section */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Business</Text>
+                    <Text style={styles.sectionTitle}>Settings</Text>
                     <View style={styles.menuCard}>
-                        <MenuItem
-                            Icon={Building}
-                            label="Business Settings"
-                            onPress={handleBusinessPress}
-                            iconColor={Colors.primary}
-                            styles={styles}
-                            Colors={Colors}
-                        />
-                        <MenuItem
-                            Icon={Users}
-                            label="Team Members"
-                            onPress={handleTeamPress}
-                            iconColor={Colors.secondary}
-                            styles={styles}
-                            Colors={Colors}
-                        />
                         <MenuItem
                             Icon={Settings}
                             label="Services"
@@ -169,44 +137,6 @@ export default function MoreScreen() {
                             styles={styles}
                             Colors={Colors}
                         />
-                        <MenuItem
-                            Icon={CreditCard}
-                            label="Billing & Subscription"
-                            onPress={handleBillingPress}
-                            iconColor={Colors.success}
-                            styles={styles}
-                            Colors={Colors}
-                        />
-                    </View>
-                </View>
-
-                {/* Data Section */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Data & Analytics</Text>
-                    <View style={styles.menuCard}>
-                        <MenuItem
-                            Icon={BarChart3}
-                            label="Reports"
-                            onPress={handleReportsPress}
-                            iconColor={Colors.info}
-                            styles={styles}
-                            Colors={Colors}
-                        />
-                        <MenuItem
-                            Icon={Download}
-                            label="Export Data"
-                            onPress={handleExportPress}
-                            iconColor={Colors.warning}
-                            styles={styles}
-                            Colors={Colors}
-                        />
-                    </View>
-                </View>
-
-                {/* Preferences Section */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Preferences</Text>
-                    <View style={styles.menuCard}>
                         <MenuItem
                             Icon={Bell}
                             label="Push Notifications"
@@ -258,53 +188,24 @@ export default function MoreScreen() {
                                 />
                             }
                         />
-                    </View>
-                </View>
-
-                {/* Support Section */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Support</Text>
-                    <View style={styles.menuCard}>
                         <MenuItem
-                            Icon={HelpCircle}
-                            label="Help Center"
-                            onPress={handleHelpPress}
+                            Icon={BarChart3}
+                            label="Reports"
+                            onPress={handleReportsPress}
                             iconColor={Colors.info}
                             styles={styles}
                             Colors={Colors}
                         />
                         <MenuItem
-                            Icon={MessageCircle}
-                            label="Send Feedback"
-                            onPress={handleFeedbackPress}
-                            iconColor={Colors.success}
-                            styles={styles}
-                            Colors={Colors}
-                        />
-                        <MenuItem
-                            Icon={ShieldCheck}
-                            label="Privacy Policy"
-                            onPress={handlePrivacyPress}
-                            iconColor={Colors.textSecondary}
-                            styles={styles}
-                            Colors={Colors}
-                        />
-                        <MenuItem
-                            Icon={FileText}
-                            label="Terms of Service"
-                            onPress={handleTermsPress}
-                            iconColor={Colors.textSecondary}
+                            Icon={Download}
+                            label="Export Data"
+                            onPress={handleExportPress}
+                            iconColor={Colors.warning}
                             styles={styles}
                             Colors={Colors}
                         />
                     </View>
                 </View>
-
-                {/* Logout Button */}
-                <TouchableOpacity style={styles.logoutButton} onPress={handleLogoutPress}>
-                    <LogOut size={20} color={Colors.error} />
-                    <Text style={styles.logoutText}>Log Out</Text>
-                </TouchableOpacity>
 
                 {/* App Version */}
                 <View style={styles.versionContainer}>
@@ -322,6 +223,9 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         backgroundColor: Colors.background,
     },
     header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
         paddingHorizontal: 16,
         paddingTop: 16,
         paddingBottom: 16,
@@ -393,6 +297,13 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         flexDirection: 'row',
         alignItems: 'center',
         padding: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
+    },
+    profileMenuItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 16,
         borderBottomWidth: 1,
         borderBottomColor: Colors.border,
     },
