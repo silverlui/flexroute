@@ -10,11 +10,7 @@ import { Briefcase, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Che
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, LayoutAnimation, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, UIManager, View, useColorScheme } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-<<<<<<< HEAD
 import MapView, { MapType, PROVIDER_GOOGLE } from 'react-native-maps';
-=======
-import MapView, { MapType, Marker, PROVIDER_DEFAULT } from 'react-native-maps';
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
 import MapViewDirections from 'react-native-maps-directions';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,7 +40,6 @@ export default function MapScreen() {
     const [displayJobs, setDisplayJobs] = useState<Job[]>([]);
     const [mapType, setMapType] = useState<MapType>('standard');
 
-<<<<<<< HEAD
     const [isScheduleOpen, setIsScheduleOpen] = useState(false);
     const drawerTranslateX = useSharedValue(280); // Start off-screen (right)
 
@@ -58,13 +53,6 @@ export default function MapScreen() {
     const toggleSchedule = () => {
         setIsScheduleOpen(!isScheduleOpen);
     };
-=======
-    // Bottom sheet state
-    const SHEET_HEIGHT = 400;
-    const COLLAPSED_HEIGHT = 50; // Reduced height when collapsed - just handle visible
-    const TAB_BAR_HEIGHT = 75; // Height + clearance above tab bar
-    const sheetY = useSharedValue(SHEET_HEIGHT - COLLAPSED_HEIGHT); // Start collapsed
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
 
     const panToJob = (job: Job) => {
         const customer = getCustomerById(job.customerId);
@@ -530,70 +518,12 @@ export default function MapScreen() {
         }
     };
 
-<<<<<<< HEAD
     const animatedDrawerStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: drawerTranslateX.value }],
     }));
 
     const animatedControlsStyle = useAnimatedStyle(() => ({
         bottom: 70, // Fixed position
-=======
-    // Bottom sheet gesture
-    const startY = useSharedValue(0);
-
-    const sheetGesture = Gesture.Pan()
-        .onStart(() => {
-            startY.value = sheetY.value;
-        })
-        .onUpdate((e) => {
-            const newY = startY.value + e.translationY;
-            if (newY >= 0 && newY <= SHEET_HEIGHT - COLLAPSED_HEIGHT) {
-                sheetY.value = newY;
-            }
-        })
-        .onEnd((e) => {
-            const velocityThreshold = 500;
-            const midPoint = (SHEET_HEIGHT - COLLAPSED_HEIGHT) / 2;
-
-            if (e.velocityY > velocityThreshold) {
-                // Swipe down - collapse
-                sheetY.value = withSpring(SHEET_HEIGHT - COLLAPSED_HEIGHT, {
-                    damping: 25,
-                    stiffness: 250,
-                    mass: 0.5
-                });
-            } else if (e.velocityY < -velocityThreshold) {
-                // Swipe up - expand
-                sheetY.value = withSpring(0, {
-                    damping: 25,
-                    stiffness: 250,
-                    mass: 0.5
-                });
-            } else {
-                // Snap based on position
-                if (sheetY.value > midPoint) {
-                    sheetY.value = withSpring(SHEET_HEIGHT - COLLAPSED_HEIGHT, {
-                        damping: 25,
-                        stiffness: 250,
-                        mass: 0.5
-                    });
-                } else {
-                    sheetY.value = withSpring(0, {
-                        damping: 25,
-                        stiffness: 250,
-                        mass: 0.5
-                    });
-                }
-            }
-        });
-
-    const animatedSheetStyle = useAnimatedStyle(() => ({
-        transform: [{ translateY: sheetY.value }],
-    }));
-
-    const animatedControlsStyle = useAnimatedStyle(() => ({
-        bottom: TAB_BAR_HEIGHT + SHEET_HEIGHT + 16 - sheetY.value,
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
     }));
 
     const getStatusColor = (status: string) => {
@@ -611,11 +541,7 @@ export default function MapScreen() {
                 ref={mapRef}
                 style={styles.map}
                 region={region}
-<<<<<<< HEAD
                 provider={PROVIDER_GOOGLE}
-=======
-                provider={PROVIDER_DEFAULT}
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
                 mapType={mapType}
                 showsUserLocation={true}
                 customMapStyle={colorScheme === 'dark' ? darkMapStyle : undefined}
@@ -666,7 +592,6 @@ export default function MapScreen() {
             {/* Date Selector */}
             <SafeAreaView style={styles.dateSelectorContainer} pointerEvents="box-none">
                 <View style={styles.dateSelector}>
-<<<<<<< HEAD
                     {/* Header with menu button, month, total jobs, and today button */}
                     <View style={styles.calendarHeader}>
                         {/* Left: Menu Button */}
@@ -701,40 +626,6 @@ export default function MapScreen() {
                                 <Calendar size={24} color={Colors.primary} />
                             </TouchableOpacity>
                         </View>
-=======
-                    {/* Header with month, total jobs, and today button */}
-                    <View style={styles.calendarHeader}>
-                        {/* Left: Month Dropdown */}
-                        <TouchableOpacity onPress={toggleMonthView} style={styles.monthButton}>
-                            <Text style={styles.monthText}>
-                                {currentMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-                            </Text>
-                            {isMonthExpanded ? (
-                                <ChevronUp size={18} color={Colors.primary} />
-                            ) : (
-                                <ChevronDown size={18} color={Colors.primary} />
-                            )}
-                        </TouchableOpacity>
-
-                        {/* Center: Total Jobs Badge - Only when jobs exist */}
-                        {displayJobs.length > 0 && (
-                            <View style={styles.jobCountBadgeHeader}>
-                                <Briefcase size={12} color={Colors.primary} />
-                                <Text style={styles.jobCountTextHeader}>
-                                    {displayJobs.length}
-                                </Text>
-                            </View>
-                        )}
-
-                        {/* Right: Today Button or Spacer */}
-                        {selectedDate !== todayString ? (
-                            <TouchableOpacity onPress={goToToday} style={styles.todayButton}>
-                                <Text style={styles.todayButtonText}>Today</Text>
-                            </TouchableOpacity>
-                        ) : (
-                            <View style={styles.headerSpacer} />
-                        )}
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
                     </View>
 
                     {isMonthExpanded ? (
@@ -861,11 +752,6 @@ export default function MapScreen() {
                             color={mapType === 'satellite' ? Colors.success : Colors.primary}
                         />
                     </TouchableOpacity>
-<<<<<<< HEAD
-
-
-=======
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
                 </Animated.View>
             )}
 
@@ -880,7 +766,6 @@ export default function MapScreen() {
                 </View>
             )}
 
-<<<<<<< HEAD
             {/* Schedule Drawer */}
             {/* Overlay */}
             {isScheduleOpen && (
@@ -951,61 +836,6 @@ export default function MapScreen() {
                     </View>
                 )}
             </Animated.View>
-=======
-            {/* Job List Bottom Sheet */}
-            {displayJobs.length > 0 && !selectedJobId && (
-                <GestureDetector gesture={sheetGesture}>
-                    <Animated.View style={[styles.bottomSheet, animatedSheetStyle]}>
-                        {/* Handle Bar */}
-                        <View style={styles.sheetHandleContainer}>
-                            <View style={styles.sheetHandle} />
-                        </View>
-
-                        {/* Job List */}
-                        <ScrollView
-                            style={styles.jobList}
-                            contentContainerStyle={styles.jobListContent}
-                            showsVerticalScrollIndicator={false}
-                        >
-                            {displayJobs.map((job, index) => {
-                                const customer = getCustomerById(job.customerId);
-                                if (!customer) return null;
-
-                                const ServiceIcon = getServiceIcon(customer.serviceType);
-
-                                return (
-                                    <TouchableOpacity
-                                        key={job.id}
-                                        style={styles.jobListItem}
-                                        onPress={() => handleJobSelect(job.id)}
-                                    >
-                                        <View style={styles.jobListLeft}>
-                                            <View style={[styles.jobListIndex, { backgroundColor: getStatusColor(job.status) }]}>
-                                                <Text style={styles.jobListIndexText}>{index + 1}</Text>
-                                            </View>
-                                            <View style={styles.jobListInfo}>
-                                                <Text style={styles.jobListName}>{customer.name}</Text>
-                                                <View style={styles.jobListMeta}>
-                                                    <ServiceIcon size={12} color={Colors.textSecondary} />
-                                                    <Text style={styles.jobListMetaText}>{customer.serviceType}</Text>
-                                                    <Clock size={12} color={Colors.textSecondary} />
-                                                    <Text style={styles.jobListMetaText}>{job.time}</Text>
-                                                </View>
-                                            </View>
-                                        </View>
-                                        <View style={[styles.jobListStatus, { backgroundColor: getStatusColor(job.status) + '20' }]}>
-                                            <Text style={[styles.jobListStatusText, { color: getStatusColor(job.status) }]}>
-                                                {job.status}
-                                            </Text>
-                                        </View>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </ScrollView>
-                    </Animated.View>
-                </GestureDetector>
-            )}
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
 
             {/* Job overlay */}
             <SafeAreaView style={styles.overlay} pointerEvents="box-none">
@@ -1145,12 +975,6 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         marginBottom: 12,
         minHeight: 36,
         position: 'relative',
-<<<<<<< HEAD
-=======
-    },
-    headerSpacer: {
-        width: 62,
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
     },
     headerSpacer: {
         width: 10,
@@ -1269,121 +1093,6 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         color: Colors.primary,
     },
     bottomRightControls: {
-<<<<<<< HEAD
-=======
-        position: 'absolute',
-        bottom: 100,
-        right: 16,
-        gap: 10,
-        zIndex: 10,
-    },
-    mapControlButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: Colors.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 6,
-        elevation: 4,
-    },
-    mapControlButtonActive: {
-        backgroundColor: Colors.success + '20',
-    },
-    bottomSheet: {
-        position: 'absolute',
-        bottom: 75, // Position above tab bar with clearance
-        left: 0,
-        right: 0,
-        height: 400,
-        backgroundColor: Colors.surface,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 12,
-        elevation: 10,
-        zIndex: 15,
-    },
-    sheetHandleContainer: {
-        paddingVertical: 16,
-        alignItems: 'center',
-    },
-    sheetHandle: {
-        width: 40,
-        height: 5,
-        backgroundColor: Colors.border,
-        borderRadius: 3,
-    },
-    jobList: {
-        flex: 1,
-    },
-    jobListContent: {
-        paddingHorizontal: 16,
-        paddingTop: 8,
-        paddingBottom: 20,
-    },
-    jobListItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: Colors.surfaceHighlight,
-        padding: 12,
-        borderRadius: 12,
-        marginBottom: 8,
-    },
-    jobListLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-        gap: 12,
-    },
-    jobListIndex: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    jobListIndexText: {
-        color: '#FFFFFF',
-        fontSize: 14,
-        fontWeight: '700',
-    },
-    jobListInfo: {
-        flex: 1,
-    },
-    jobListName: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: Colors.text,
-        marginBottom: 4,
-    },
-    jobListMeta: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-    },
-    jobListMetaText: {
-        fontSize: 12,
-        color: Colors.textSecondary,
-        marginRight: 8,
-    },
-    jobListStatus: {
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 8,
-    },
-    jobListStatusText: {
-        fontSize: 11,
-        fontWeight: '600',
-    },
-    overlay: {
->>>>>>> e539acfcabc54c3f1c8de6896b8ac5468b9852c3
         position: 'absolute',
         bottom: 70,
         right: 16,
