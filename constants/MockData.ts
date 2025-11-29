@@ -105,7 +105,7 @@ const CUSTOMER_NAMES = [
 ];
 
 // Helper to generate mock data
-const generateMockData = () => {
+export const generateMockData = () => {
     const customers: Customer[] = [];
     const jobs: Job[] = [];
 
@@ -196,10 +196,9 @@ const generateMockData = () => {
     return { customers, jobs };
 };
 
-const { customers: generatedCustomers, jobs: generatedJobs } = generateMockData();
-
-export const MOCK_CUSTOMERS: Customer[] = generatedCustomers;
-export const MOCK_JOBS: Job[] = generatedJobs;
+// Empty data - customers and jobs will be added by the user
+export const MOCK_CUSTOMERS: Customer[] = [];
+export const MOCK_JOBS: Job[] = [];
 
 export const MOCK_WEATHER: WeatherForecast[] = [
     { date: 'Today', temp: 72, condition: 'Rain', precipitationChance: 80, locationName: 'Cape Coral' },

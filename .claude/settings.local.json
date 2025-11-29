@@ -7,7 +7,9 @@
       "WebSearch",
       "Bash(npx expo:*)",
       "Bash(npm run lint:*)",
-      "Bash(timeout 10 npx expo start:*)"
+      "Bash(timeout 10 npx expo start:*)",
+      "mcp__figma__get_screenshot",
+      "mcp__figma__get_design_context"
     ],
     "deny": [],
     "ask": []

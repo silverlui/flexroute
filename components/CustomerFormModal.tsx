@@ -159,9 +159,14 @@ export default function CustomerFormModal({ visible, onClose, onSubmit, editingC
     };
 
     const handleSubmit = () => {
-        if (!validateStep(step)) return;
+        console.log('CustomerFormModal: handleSubmit called');
+        if (!validateStep(step)) {
+            console.log('CustomerFormModal: Validation failed');
+            return;
+        }
 
         const fullAddress = `${formData.address}, ${formData.city}, ${formData.state} ${formData.zipCode}`;
+        console.log('CustomerFormModal: Submitting address:', fullAddress);
 
         onSubmit({
             name: formData.name,
@@ -554,7 +559,7 @@ export default function CustomerFormModal({ visible, onClose, onSubmit, editingC
                         </TouchableOpacity>
                     ) : (
                         <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-                            <Text style={styles.submitButtonText}>{editingCustomer ? 'Save Changes' : 'Create Customer'}</Text>
+                            <Text style={styles.submitButtonText}>{editingCustomer ? 'Save Changes' : 'Create Customer (Debug)'}</Text>
                         </TouchableOpacity>
                     )}
                 </View>

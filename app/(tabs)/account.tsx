@@ -1,4 +1,3 @@
-import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { ChevronRight, Building, Users, CreditCard, LogOut } from 'lucide-react-native';
@@ -84,11 +83,9 @@ export default function AccountScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 <View style={styles.header}>
-                    <MenuButton />
                     <Text style={styles.title}>Account</Text>
-                    <View style={{ width: 36 }} />
                 </View>
 
                 {/* Profile Card */}
@@ -165,6 +162,9 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     container: {
         flex: 1,
         backgroundColor: Colors.background,
+    },
+    scrollContent: {
+        paddingBottom: 120,
     },
     header: {
         flexDirection: 'row',

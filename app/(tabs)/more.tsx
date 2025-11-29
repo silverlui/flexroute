@@ -1,12 +1,11 @@
-import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
-import { ChevronRight, Building, Users, Settings, CreditCard, BarChart3, Download, Bell, MapPin, CloudLightning, HelpCircle, MessageCircle, ShieldCheck, FileText, LogOut } from 'lucide-react-native';
+import { useJobs } from '@/context/JobsContext';
+import { ChevronRight, Building, Users, Settings, CreditCard, BarChart3, Download, Bell, MapPin, CloudLightning, LogOut, Database, Trash2 } from 'lucide-react-native';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
     Alert,
-    Linking,
     ScrollView,
     StyleSheet,
     Switch,
@@ -47,6 +46,7 @@ export default function MoreScreen() {
     const styles = useMemo(() => createStyles(Colors), [Colors]);
 
     const { user, signOut } = useAuth();
+    const { importMockData, clearAllData } = useJobs();
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const [locationEnabled, setLocationEnabled] = useState(true);
     const [weatherAlertsEnabled, setWeatherAlertsEnabled] = useState(true);
@@ -79,36 +79,55 @@ export default function MoreScreen() {
         Alert.alert('Export Data', 'Export your customer and job data');
     };
 
-    const handleHelpPress = () => {
-        Linking.openURL('https://help.flexroute.app');
+    const handleImportMockData = () => {
+        Alert.alert(
+            'Import Mock Data',
+            'This will load sample customers and jobs. This is useful for testing the app.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Import',
+                    onPress: () => {
+                        importMockData();
+                        Alert.alert('Success', 'Mock data has been imported successfully!');
+                    }
+                }
+            ]
+        );
     };
 
-    const handleFeedbackPress = () => {
-        Linking.openURL('mailto:feedback@flexroute.app?subject=FlexRoute Feedback');
-    };
-
-    const handlePrivacyPress = () => {
-        Linking.openURL('https://flexroute.app/privacy');
-    };
-
-    const handleTermsPress = () => {
-        Linking.openURL('https://flexroute.app/terms');
+    const handleClearAllData = () => {
+        Alert.alert(
+            'Clear All Data',
+            'This will permanently delete all customers and jobs. This action cannot be undone.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Clear All',
+                    style: 'destructive',
+                    onPress: () => {
+                        clearAllData();
+                        Alert.alert('Success', 'All data has been cleared.');
+                    }
+                }
+            ]
+        );
     };
 
     const handleLogoutPress = () => {
         Alert.alert(
-            'Log Out',
-            'Are you sure you want to log out?',
+            'Sign Out',
+            'Are you sure you want to sign out?',
             [
                 { text: 'Cancel', style: 'cancel' },
                 {
-                    text: 'Log Out',
+                    text: 'Sign Out',
                     style: 'destructive',
                     onPress: async () => {
                         try {
                             await signOut();
                         } catch (error: any) {
-                            Alert.alert('Error', error.message || 'Failed to log out');
+                            Alert.alert('Error', error.message || 'Failed to sign out');
                         }
                     }
                 }
@@ -118,16 +137,64 @@ export default function MoreScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 <View style={styles.header}>
-                    <MenuButton />
                     <Text style={styles.title}>Settings</Text>
-                    <View style={{ width: 36 }} />
                 </View>
 
-                {/* Settings Section */}
+                {/* Profile Card */}
+                <TouchableOpacity style={styles.profileCard} onPress={handleProfilePress}>
+                    <View style={styles.profileAvatar}>
+                        <Text style={styles.profileAvatarText}>
+                            {user?.user_metadata?.first_name?.[0] || user?.email?.[0]?.toUpperCase() || '?'}
+                            {user?.user_metadata?.last_name?.[0] || ''}
+                        </Text>
+                    </View>
+                    <View style={styles.profileInfo}>
+                        <Text style={styles.profileName}>
+                            {user?.user_metadata?.first_name && user?.user_metadata?.last_name
+                                ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
+                                : user?.email || 'User'}
+                        </Text>
+                        <Text style={styles.profileEmail}>{user?.email || ''}</Text>
+                    </View>
+                    <ChevronRight size={20} color={Colors.textSecondary} />
+                </TouchableOpacity>
+
+                {/* Account Section */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Settings</Text>
+                    <Text style={styles.sectionTitle}>Account</Text>
+                    <View style={styles.menuCard}>
+                        <MenuItem
+                            Icon={Building}
+                            label="Business Settings"
+                            onPress={handleBusinessPress}
+                            iconColor={Colors.primary}
+                            styles={styles}
+                            Colors={Colors}
+                        />
+                        <MenuItem
+                            Icon={Users}
+                            label="Team Members"
+                            onPress={handleTeamPress}
+                            iconColor={Colors.secondary}
+                            styles={styles}
+                            Colors={Colors}
+                        />
+                        <MenuItem
+                            Icon={CreditCard}
+                            label="Billing & Subscription"
+                            onPress={handleBillingPress}
+                            iconColor={Colors.success}
+                            styles={styles}
+                            Colors={Colors}
+                        />
+                    </View>
+                </View>
+
+                {/* App Settings Section */}
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>App Settings</Text>
                     <View style={styles.menuCard}>
                         <MenuItem
                             Icon={Settings}
@@ -207,8 +274,42 @@ export default function MoreScreen() {
                     </View>
                 </View>
 
-                {/* App Version */}
-                <View style={styles.versionContainer}>
+                {/* Developer Tools Section */}
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Developer Tools</Text>
+                    <View style={styles.menuCard}>
+                        <MenuItem
+                            Icon={Database}
+                            label="Import Mock Data"
+                            onPress={handleImportMockData}
+                            iconColor={Colors.info}
+                            styles={styles}
+                            Colors={Colors}
+                        />
+                        <MenuItem
+                            Icon={Trash2}
+                            label="Clear All Data"
+                            onPress={handleClearAllData}
+                            iconColor={Colors.error}
+                            styles={styles}
+                            Colors={Colors}
+                        />
+                    </View>
+                </View>
+
+                {/* Sign Out */}
+                <View style={styles.section}>
+                    <View style={styles.menuCard}>
+                        <MenuItem
+                            Icon={LogOut}
+                            label="Sign Out"
+                            onPress={handleLogoutPress}
+                            iconColor={Colors.error}
+                            showArrow={false}
+                            styles={styles}
+                            Colors={Colors}
+                        />
+                    </View>
                 </View>
 
                 <View style={styles.bottomPadding} />
@@ -221,6 +322,9 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     container: {
         flex: 1,
         backgroundColor: Colors.background,
+    },
+    scrollContent: {
+        paddingBottom: 120,
     },
     header: {
         flexDirection: 'row',
@@ -251,27 +355,27 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         height: 56,
         borderRadius: 28,
         backgroundColor: Colors.primary,
-        justifyContent: 'center',
         alignItems: 'center',
+        justifyContent: 'center',
         marginRight: 12,
     },
     profileAvatarText: {
-        color: '#FFFFFF',
-        fontSize: 20,
+        fontSize: 24,
         fontWeight: 'bold',
+        color: '#FFFFFF',
     },
     profileInfo: {
         flex: 1,
     },
     profileName: {
         fontSize: 18,
-        fontWeight: '600',
+        fontWeight: 'bold',
         color: Colors.text,
+        marginBottom: 4,
     },
     profileEmail: {
         fontSize: 14,
         color: Colors.textSecondary,
-        marginTop: 2,
     },
     section: {
         marginBottom: 24,
@@ -300,13 +404,6 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         borderBottomWidth: 1,
         borderBottomColor: Colors.border,
     },
-    profileMenuItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: Colors.border,
-    },
     menuIconContainer: {
         width: 36,
         height: 36,
@@ -319,40 +416,10 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     menuLabel: {
         flex: 1,
         fontSize: 16,
+        fontWeight: '500',
         color: Colors.text,
     },
-    logoutButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: Colors.surface,
-        marginHorizontal: 16,
-        borderRadius: 12,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: Colors.error + '40',
-    },
-    logoutText: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: Colors.error,
-        marginLeft: 8,
-    },
-    versionContainer: {
-        alignItems: 'center',
-        marginTop: 24,
-    },
-    versionText: {
-        fontSize: 14,
-        color: Colors.textSecondary,
-    },
-    versionSubtext: {
-        fontSize: 12,
-        color: Colors.textSecondary,
-        marginTop: 4,
-        opacity: 0.6,
-    },
     bottomPadding: {
-        height: 40,
+        height: 32,
     },
 });

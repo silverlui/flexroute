@@ -1,13 +1,12 @@
 import CustomerFormModal from '@/components/CustomerFormModal';
-import MenuButton from '@/components/MenuButton';
 import ScheduleJobModal from '@/components/ScheduleJobModal';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { Customer } from '@/constants/MockData';
 import { useJobs } from '@/context/JobsContext';
 import { geocodeAddress } from '@/services/GeocodingService';
-import { Settings, Calendar, Plus, Search, XCircle } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Search, Settings, XCircle } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,12 +17,22 @@ export default function CustomersScreen() {
     const styles = useMemo(() => createStyles(Colors), [Colors]);
 
     const router = useRouter();
-    const { customers, updateCustomer, addCustomer } = useJobs();
+    const params = useLocalSearchParams<{ add?: string }>();
+    const { customers, updateCustomer, addCustomer, addJob } = useJobs();
     const [isFormModalVisible, setIsFormModalVisible] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
     const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
     const [customerForSchedule, setCustomerForSchedule] = useState<Customer | null>(null);
+
+    // Handle opening add customer modal from tab bar
+    useEffect(() => {
+        if (params.add === 'true') {
+            setIsFormModalVisible(true);
+            // Clear the param after opening
+            router.setParams({ add: undefined });
+        }
+    }, [params.add]);
 
     // Filter customers based on search query
     const filteredCustomers = customers.filter(customer => {
@@ -40,6 +49,7 @@ export default function CustomersScreen() {
     };
 
     const handleAddCustomer = async (customerData: Partial<Customer> & { email?: string; phone?: string }) => {
+        console.log('CustomersScreen: handleAddCustomer called with:', customerData);
         if (editingCustomer) {
             // Check if address changed
             const addressChanged = customerData.address && customerData.address !== editingCustomer.address;
@@ -69,6 +79,8 @@ export default function CustomersScreen() {
             // Geocode the new customer's address
             const coords = await geocodeAddress(customerData.address || '');
 
+            Alert.alert('Debug Coords', `Lat: ${coords?.latitude}, Lon: ${coords?.longitude}`);
+
             // Create new customer
             const newCustomer: Customer = {
                 id: `c${Date.now()}`,
@@ -85,27 +97,29 @@ export default function CustomersScreen() {
             };
 
             // Add customer using context
-            addCustomer(newCustomer);
+            const createdCustomer = await addCustomer(newCustomer);
             setIsFormModalVisible(false);
 
-            // Ask if user wants to schedule a job
-            Alert.alert(
-                'Customer Added',
-                `${newCustomer.name} has been added. Would you like to schedule their first job?`,
-                [
-                    {
-                        text: 'Later',
-                        style: 'cancel'
-                    },
-                    {
-                        text: 'Schedule Job',
-                        onPress: () => {
-                            setCustomerForSchedule(newCustomer);
-                            setIsScheduleModalVisible(true);
+            if (createdCustomer) {
+                // Ask if user wants to schedule a job
+                Alert.alert(
+                    'Customer Added',
+                    `${createdCustomer.name} has been added. Would you like to schedule their first job?`,
+                    [
+                        {
+                            text: 'Later',
+                            style: 'cancel'
+                        },
+                        {
+                            text: 'Schedule Job',
+                            onPress: () => {
+                                setCustomerForSchedule(createdCustomer);
+                                setIsScheduleModalVisible(true);
+                            }
                         }
-                    }
-                ]
-            );
+                    ]
+                );
+            }
         }
     };
 
@@ -114,15 +128,28 @@ export default function CustomersScreen() {
         setEditingCustomer(null);
     };
 
-    const handleJobScheduled = (jobData: {
+    const handleJobScheduled = async (jobData: {
         customerId: string;
         date: string;
         time: string;
         duration: string;
         notes: string;
     }) => {
-        // In a real app, this would add the job to the database
         const customer = customers.find(c => c.id === jobData.customerId);
+
+        const newJob: any = {
+            id: `temp-${Date.now()}`,
+            customerId: jobData.customerId,
+            date: jobData.date,
+            time: jobData.time,
+            status: 'Scheduled',
+            weatherImpact: 'None',
+            weatherNote: undefined,
+            predictedDuration: jobData.duration,
+        };
+
+        await addJob(newJob);
+
         const dateStr = new Date(jobData.date).toLocaleDateString('en-US', {
             weekday: 'short',
             month: 'short',
@@ -165,11 +192,7 @@ export default function CustomersScreen() {
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <View style={styles.header}>
-                <MenuButton />
                 <Text style={styles.title}>Customers</Text>
-                <TouchableOpacity style={styles.addButton} onPress={() => setIsFormModalVisible(true)}>
-                    <Plus size={24} color="#FFFFFF" />
-                </TouchableOpacity>
             </View>
 
             {/* Search Bar */}
@@ -290,16 +313,9 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
         fontWeight: 'bold',
         color: Colors.text,
     },
-    addButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: Colors.primary,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
     listContent: {
         padding: 16,
+        paddingBottom: 120,
     },
     card: {
         backgroundColor: Colors.surface,

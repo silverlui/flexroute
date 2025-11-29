@@ -1,4 +1,3 @@
-import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { MOCK_WEATHER, WeatherForecast } from '@/constants/MockData';
 import { useAuth } from '@/context/AuthContext';
@@ -313,8 +312,7 @@ export default function ScheduleScreen() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <MenuButton />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
+                    <View style={{ flex: 1 }}>
                         <Text style={styles.greeting}>{greeting}</Text>
                         <Text style={styles.date}>{formattedDate}</Text>
                     </View>
@@ -697,7 +695,7 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     },
     scrollContent: {
         padding: 16,
-        paddingBottom: 32,
+        paddingBottom: 120,
     },
     header: {
         flexDirection: 'row',

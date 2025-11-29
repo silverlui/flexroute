@@ -1,27 +1,48 @@
-# Jest Unit Testing Suite Walkthrough
+# RLS Fix Walkthrough
 
-## Overview
-I have set up a comprehensive unit testing suite for the FlexRoute app using Jest and React Native Testing Library.
+## Changes
+I have enabled Row-Level Security (RLS) on the `users`, `customers`, and `jobs` tables and added policies to allow authenticated users to manage their own data.
 
-## Setup Details
--   **Dependencies**: Installed `jest`, `jest-expo`, `@testing-library/react-native`, and related packages.
--   **Configuration**:
-    -   `jest.config.js`: Configured with `jest-expo` preset and module name mapping for aliases (`@/`).
-    -   `jest-setup.ts`: Configured global mocks for native modules (Reanimated, Gesture Handler, Expo modules).
-    -   `babel.config.js`: Added `babel-preset-expo`.
--   **Jest Version**: Downgraded to Jest 29 to ensure compatibility with Expo 54.
+### Database Policies
+The following policies were applied via SQL:
 
-## Test Files
-I have created the following test files:
-1.  `__tests__/App.test.tsx`: Tests the root application layout. **(PASSING)**
-2.  `app/(auth)/__tests__/sign-in.test.tsx`: Tests the Sign In screen.
-3.  `app/(tabs)/__tests__/index.test.tsx`: Tests the Schedule screen.
-4.  `components/__tests__/ThemedText.test.tsx`: Tests the ThemedText component.
+-   **Users Table**:
+    -   `INSERT`: Users can insert their own profile (`auth.uid() = id`).
+    -   `SELECT`: Users can view their own profile.
+    -   `UPDATE`: Users can update their own profile.
+-   **Customers Table**:
+# RLS Fix Walkthrough
+
+## Changes
+I have enabled Row-Level Security (RLS) on the `users`, `customers`, and `jobs` tables and added policies to allow authenticated users to manage their own data.
+
+### Database Policies
+The following policies were applied via SQL:
+
+-   **Users Table**:
+    -   `INSERT`: Users can insert their own profile (`auth.uid() = id`).
+    -   `SELECT`: Users can view their own profile.
+    -   `UPDATE`: Users can update their own profile.
+-   **Customers Table**:
+    -   `ALL`: Users can perform all actions on customers where `user_id` matches their ID.
+-   **Jobs Table**:
+    -   `ALL`: Users can perform all actions on jobs where `user_id` matches their ID.
 
 ## Verification Results
--   `App.test.tsx` passes successfully, confirming the testing environment is correctly configured for React Native/Expo.
--   Component tests (`ThemedText`, `SignIn`) are currently facing execution issues likely due to complex alias resolution or native module mocking in the test environment.
 
-## Next Steps
--   Expand test coverage for other screens and components.
--   Refine mocks for specific hooks and contexts to resolve component test failures.
+### Automated Verification
+Ran `scripts/verify-persistence.ts` which successfully:
+1.  Created a test user in Supabase Auth.
+2.  Created a corresponding public user profile in the `users` table.
+3.  Inserted a test customer linked to the user.
+4.  Verified the customer was retrieved correctly.
+5.  Inserted a test job linked to the customer and user.
+6.  Verified the job was retrieved correctly.
+7.  Cleaned up test data.
+
+### Manual Verification Steps
+1.  **Reload App**: Ensure the app builds and runs without errors.
+2.  **Add Customer**: Use the "Add Customer" button. Fill in details.
+3.  **Schedule Job**: Immediately schedule a job for the new customer.
+4.  **Verify**: Reload the app. The customer and job should persist.
+5.  **Check Database**: Data should be visible in the Supabase Table Editor.

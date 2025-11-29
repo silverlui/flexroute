@@ -35,61 +35,45 @@ const JobMarker = ({ job, index, isSelected, onPress, customer, theme }: JobMark
 
     if (!customer) return null;
 
-    let pinColor = Colors.primary;
+    // Color scheme - vibrant colors with darker borders
+    let pinColor = '#3B82F6'; // Blue
+    let borderColor = '#1E40AF'; // Dark blue
+
     if (job.status === 'Completed') {
-        pinColor = Colors.success;
+        pinColor = '#10B981'; // Green
+        borderColor = '#047857'; // Dark green
     } else if (job.status === 'In Progress') {
-        pinColor = Colors.warning;
+        pinColor = '#F59E0B'; // Amber
+        borderColor = '#D97706'; // Dark amber
     }
+
+    // Size calculations to prevent clipping
+    const baseSize = isSelected ? 36 : 30;
+    const fontSize = isSelected ? 15 : 13;
+    const iconSize = isSelected ? 16 : 14;
+    const borderWidth = 2.5;
 
     const styles = StyleSheet.create({
         markerContainer: {
             alignItems: 'center',
             justifyContent: 'center',
-            width: 40,
-            height: 40,
+            width: 60,
+            height: 60,
         },
-        markerOuter: {
-            width: 32,
-            height: 32,
-            borderRadius: 16,
+        pinBody: {
+            width: baseSize,
+            height: baseSize,
+            borderRadius: baseSize / 2,
             alignItems: 'center',
             justifyContent: 'center',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.25,
-            shadowRadius: 4,
-            elevation: 5,
-            zIndex: 2,
-        },
-        markerSelected: {
-            transform: [{ scale: 1.2 }],
-            borderWidth: 2,
-            borderColor: '#FFFFFF',
-        },
-        markerInner: {
-            width: 28,
-            height: 28,
-            borderRadius: 14,
-            backgroundColor: Colors.surface,
-            alignItems: 'center',
-            justifyContent: 'center',
+            borderWidth: borderWidth,
+            borderColor: borderColor,
+            backgroundColor: pinColor,
         },
         markerNumber: {
-            fontSize: 14,
-            fontWeight: 'bold',
-        },
-        markerTail: {
-            width: 0,
-            height: 0,
-            backgroundColor: 'transparent',
-            borderStyle: 'solid',
-            borderLeftWidth: 8,
-            borderRightWidth: 8,
-            borderTopWidth: 8,
-            borderLeftColor: 'transparent',
-            borderRightColor: 'transparent',
-            marginTop: -2,
+            fontSize: fontSize,
+            fontWeight: '800',
+            color: '#FFFFFF',
         },
     });
 
@@ -98,22 +82,16 @@ const JobMarker = ({ job, index, isSelected, onPress, customer, theme }: JobMark
             coordinate={{ latitude: customer.latitude, longitude: customer.longitude }}
             onPress={onPress}
             tracksViewChanges={tracksViewChanges}
+            anchor={{ x: 0.5, y: 0.5 }}
         >
             <View style={styles.markerContainer}>
-                <View style={[
-                    styles.markerOuter,
-                    { backgroundColor: pinColor },
-                    isSelected && styles.markerSelected
-                ]}>
-                    <View style={styles.markerInner}>
-                        {job.status === 'Completed' ? (
-                            <Check size={14} color={pinColor} />
-                        ) : (
-                            <Text style={[styles.markerNumber, { color: pinColor }]}>{index + 1}</Text>
-                        )}
-                    </View>
+                <View style={styles.pinBody}>
+                    {job.status === 'Completed' ? (
+                        <Check size={iconSize} color="#FFFFFF" strokeWidth={3.5} />
+                    ) : (
+                        <Text style={styles.markerNumber}>{index + 1}</Text>
+                    )}
                 </View>
-                <View style={[styles.markerTail, { borderTopColor: pinColor }]} />
             </View>
         </Marker>
     );

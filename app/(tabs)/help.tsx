@@ -1,4 +1,3 @@
-import MenuButton from '@/components/MenuButton';
 import { Colors as ColorsConstants } from '@/constants/Colors';
 import { ChevronRight, HelpCircle, MessageCircle, ShieldCheck, FileText } from 'lucide-react-native';
 import React, { useMemo } from 'react';
@@ -60,11 +59,9 @@ export default function HelpScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 <View style={styles.header}>
-                    <MenuButton />
                     <Text style={styles.title}>Help</Text>
-                    <View style={{ width: 36 }} />
                 </View>
 
                 {/* Support Section */}
@@ -128,6 +125,9 @@ const createStyles = (Colors: typeof ColorsConstants.light) => StyleSheet.create
     container: {
         flex: 1,
         backgroundColor: Colors.background,
+    },
+    scrollContent: {
+        paddingBottom: 120,
     },
     header: {
         flexDirection: 'row',
